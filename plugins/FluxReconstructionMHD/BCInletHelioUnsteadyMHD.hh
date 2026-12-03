@@ -246,6 +246,15 @@ protected: // helper function
    */
   void generateFileListFromPattern();
   
+  /**
+   * Read a 5-variable map file (SI units) and store nondimensional rho, v_r, p and B_r on its grid
+   */
+  void readFiveVarData(const std::string& fileName);
+
+  /**
+   * Interpolate the 5-variable map to the boundary flux points (bilinear in colatitude and longitude)
+   */
+  void performFiveVarInterpolation(const std::vector<FlxPntStruct>& bndFlxPnts);
 
 protected: // data
 
@@ -394,6 +403,19 @@ protected: // data
   
   /// last time when interpolation was performed (for efficiency)
   CFreal m_lastInterpolationTime;
+
+  /// inlet variables: 8 = full state map, 5 = map of v_r, n, T, B_r
+  CFuint m_inletVariables;
+
+  /// colatitudes and longitudes [rad] of the 5-variable map
+  std::vector<CFreal> m_mapTheta;
+  std::vector<CFreal> m_mapPhi;
+
+  /// nondimensional rho, v_r, p and B_r on the 5-variable map, colatitude index fastest
+  std::vector<CFreal> m_mapRho;
+  std::vector<CFreal> m_mapVr;
+  std::vector<CFreal> m_mapP;
+  std::vector<CFreal> m_mapBr;
 
 }; // class BCInletHelioUnsteadyMHD
 

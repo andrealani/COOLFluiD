@@ -20,6 +20,7 @@
 #include <regex>
 #include <algorithm>
 #include <ctime>
+#include <map>
 
 // Filesystem includes will be handled via Environment/DirPaths which already includes boost filesystem
 
@@ -107,6 +108,10 @@ void BCInletHelioUnsteadyMHD::defineConfigOptions(Config::OptionList& options)
     
   options.addConfigOption<CFreal>
     ("EndTime", "Ending simulation time (non-dimensional) corresponding to EndDateTime");
+
+  options.addConfigOption<CFuint>
+    ("InletVariables", "8 (default): full state map. 5: map of v_r, n, T, B_r (SI) in FileNameTw, "
+     "zero tangential v and B.");
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -206,6 +211,9 @@ BCInletHelioUnsteadyMHD::BCInletHelioUnsteadyMHD(const std::string& name) :
   this->setParameter("EndTime",&m_endTime);
 
   m_useTimeInterpolation = false;
+
+  m_inletVariables = 8;
+  this->setParameter("InletVariables",&m_inletVariables);
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -598,9 +606,20 @@ void BCInletHelioUnsteadyMHD::setup()
   }
   
   vector<SurfaceData*> surfaces;
-  
-  // Check if we have multiple files for time interpolation
-  if (m_fileNameTw.size() > 1) {
+
+  if (m_inletVariables != 5 && m_inletVariables != 8) {
+    throw Common::BadValueException(FromHere(), "InletVariables must be 5 or 8");
+  }
+
+  if (m_inletVariables == 5) {
+    // one 5-variable map file, no time interpolation
+    if (m_fileNameTw.size() != 1) {
+      throw Common::BadValueException(FromHere(), "InletVariables = 5 needs one file in FileNameTw");
+    }
+    m_useTimeInterpolation = false;
+    readFiveVarData(m_fileNameTw[0]);
+  } else if (m_fileNameTw.size() > 1) {
+    // multiple files for time interpolation
     m_useTimeInterpolation = true;
     
     // Set default times if not provided
@@ -651,7 +670,7 @@ void BCInletHelioUnsteadyMHD::setup()
   }
   
   const CFuint nbSurf = surfaces.size();
-  cf_assert(nbSurf >= 1);
+  cf_assert(m_inletVariables == 5 || nbSurf >= 1);
   
   RealVector tmpNode(m_dim);
   
@@ -834,7 +853,9 @@ void BCInletHelioUnsteadyMHD::setup()
   m_flxPntPs.resize(nbBndFlxPntsMax);
   
   // Perform initial spatial extrapolation
-  if (m_useTimeInterpolation) {
+  if (m_inletVariables == 5) {
+    performFiveVarInterpolation(bndFlxPnts);
+  } else if (m_useTimeInterpolation) {
     // For time interpolation, copy first file to current surface and extrapolate
     for (CFuint is = 0; is < m_allSurfaces[0].size(); ++is) {
       const SurfaceData& refSurf = *m_allSurfaces[0][is];
@@ -1932,6 +1953,196 @@ void BCInletHelioUnsteadyMHD::updateBoundaryFluxPointValues()
   }
   
   CFLog(VERBOSE, "Updated " << nbBnd << " boundary flux point values with time-interpolated data\n");
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+void BCInletHelioUnsteadyMHD::readFiveVarData(const std::string& fileName)
+{
+  // proton mass [kg] and Boltzmann constant [J/K]
+  const CFreal mP = 1.6726217770000001e-27;
+  const CFreal kB = 1.380649e-23;
+  // heliosphere reference density [kg/m^3], speed [m/s], magnetic field [T] and pressure [Pa],
+  // as MHDPrimACASourceTerm with NormalizationType = Heliosphere
+  const CFreal rho0 = 8.36310962e-21;
+  const CFreal v0   = 4.87731918e4;
+  const CFreal b0   = 5.0e-9;
+  const CFreal p0   = 1.98943679e-11;
+
+  boost::filesystem::path fname(fileName);
+  if (!Common::StringOps::startsWith(fileName,".") && !fname.is_absolute())
+  {
+    fname = Environment::DirPaths::getInstance().getBaseDir() / fname;
+  }
+  std::ifstream fin(fname.string().c_str());
+  if (!fin) throw Common::FilesystemException (FromHere(),"Could not open file: " + fname.string());
+  CFLog(INFO, "BCInletHelioUnsteadyMHD::readFiveVarData() => " << fname.string() << "\n");
+
+  // header lines followed by their values; then blocks: a name and nTheta*nPhi SI values, colatitude fastest
+  CFuint nTheta = 0;
+  CFuint nPhi = 0;
+  std::map<std::string, std::vector<CFreal> > blocks;
+  std::string line;
+  while (std::getline(fin, line))
+  {
+    // remove blanks and carriage returns around the text
+    const size_t first = line.find_first_not_of(" \t\r");
+    if (first == std::string::npos) continue;
+    line = line.substr(first, line.find_last_not_of(" \t\r") - first + 1);
+
+    if (line == "Time:" || line == "Radius of sphere:")
+    {
+      std::getline(fin, line);
+    }
+    else if (line == "Number of colatitude grid points:")
+    {
+      fin >> nTheta;
+    }
+    else if (line == "Number of longitude grid points:")
+    {
+      fin >> nPhi;
+    }
+    else if (line == "Colatitude grid points:")
+    {
+      m_mapTheta.resize(nTheta);
+      for (CFuint i = 0; i < nTheta; ++i) fin >> m_mapTheta[i];
+    }
+    else if (line == "Longitude grid points:")
+    {
+      m_mapPhi.resize(nPhi);
+      for (CFuint i = 0; i < nPhi; ++i) fin >> m_mapPhi[i];
+    }
+    else
+    {
+      std::vector<CFreal>& values = blocks[line];
+      values.resize(nTheta*nPhi);
+      for (CFuint i = 0; i < values.size(); ++i) fin >> values[i];
+    }
+
+    // a truncated file fails here
+    if (!fin)
+    {
+      throw Common::BadValueException(FromHere(), fname.string() + ": read error after '" + line + "'");
+    }
+  }
+
+  const CFuint nbNodes = nTheta*nPhi;
+  const char* needed[4] = {"vr", "number_density", "temperature", "Br"};
+  for (CFuint iv = 0; iv < 4; ++iv)
+  {
+    if (nTheta < 2 || nPhi < 2 || blocks[needed[iv]].size() != nbNodes)
+    {
+      throw Common::BadValueException(FromHere(), fname.string() + ": grid or block '" +
+                                      std::string(needed[iv]) + "' missing");
+    }
+  }
+  for (CFuint i = 1; i < nTheta; ++i)
+  {
+    if (!(m_mapTheta[i] > m_mapTheta[i-1]))
+      throw Common::BadValueException(FromHere(), fname.string() + ": colatitudes not increasing");
+  }
+  for (CFuint i = 1; i < nPhi; ++i)
+  {
+    if (!(m_mapPhi[i] > m_mapPhi[i-1]))
+      throw Common::BadValueException(FromHere(), fname.string() + ": longitudes not increasing");
+  }
+  if (m_mapPhi[nPhi-1] - m_mapPhi[0] >= 2.0*MathConsts::CFrealPi())
+  {
+    throw Common::BadValueException(FromHere(), fname.string() + ": longitudes span 2 pi or more");
+  }
+
+  // rho = 0.5 m_p n and p = k_B n T at the map nodes, then nondimensional
+  const std::vector<CFreal>& vr = blocks["vr"];
+  const std::vector<CFreal>& n  = blocks["number_density"];
+  const std::vector<CFreal>& T  = blocks["temperature"];
+  const std::vector<CFreal>& br = blocks["Br"];
+  m_mapRho.resize(nbNodes);
+  m_mapVr.resize(nbNodes);
+  m_mapP.resize(nbNodes);
+  m_mapBr.resize(nbNodes);
+  for (CFuint i = 0; i < nbNodes; ++i)
+  {
+    m_mapRho[i] = 0.5*mP*n[i]/rho0;
+    m_mapVr[i]  = vr[i]/v0;
+    m_mapP[i]   = kB*n[i]*T[i]/p0;
+    m_mapBr[i]  = br[i]/b0;
+  }
+
+  CFLog(INFO, "BCInletHelioUnsteadyMHD::readFiveVarData() => " << nTheta << " x " << nPhi
+        << " map, rho [" << *std::min_element(m_mapRho.begin(), m_mapRho.end()) << ", "
+        << *std::max_element(m_mapRho.begin(), m_mapRho.end()) << "], v_r ["
+        << *std::min_element(m_mapVr.begin(), m_mapVr.end()) << ", "
+        << *std::max_element(m_mapVr.begin(), m_mapVr.end()) << "]\n");
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+void BCInletHelioUnsteadyMHD::performFiveVarInterpolation(const std::vector<FlxPntStruct>& bndFlxPnts)
+{
+  const CFreal twoPi = 2.0*MathConsts::CFrealPi();
+  const CFuint nTheta = m_mapTheta.size();
+  const CFuint nPhi = m_mapPhi.size();
+
+  const CFuint nbBnd = bndFlxPnts.size();
+  for (CFuint iFlx = 0; iFlx < nbBnd; ++iFlx)
+  {
+    const FlxPntStruct& currFlxPnt = bndFlxPnts[iFlx];
+    const RealVector& xyz = currFlxPnt.getCentreCoordinates();
+    const CFreal r = xyz.norm2();
+    const CFreal theta = std::acos(std::max(-1.0, std::min(1.0, xyz[ZZ]/r)));
+    CFreal phi = std::atan2(xyz[YY], xyz[XX]);
+
+    // colatitude nodes iT, iT+1 and weight wT of iT+1; constant beyond the first and last node
+    CFuint iT = 0;
+    CFreal wT = 0.0;
+    if (theta >= m_mapTheta[nTheta-1])
+    {
+      iT = nTheta-2;
+      wT = 1.0;
+    }
+    else if (theta > m_mapTheta[0])
+    {
+      iT = std::upper_bound(m_mapTheta.begin(), m_mapTheta.end(), theta) - m_mapTheta.begin() - 1;
+      wT = (theta - m_mapTheta[iT])/(m_mapTheta[iT+1] - m_mapTheta[iT]);
+    }
+
+    // longitude nodes jP0, jP1 and weight wP of jP1; periodic
+    while (phi < m_mapPhi[0]) phi += twoPi;
+    while (phi >= m_mapPhi[0] + twoPi) phi -= twoPi;
+    CFuint jP0 = nPhi-1;
+    CFuint jP1 = 0;
+    CFreal wP = (phi - m_mapPhi[nPhi-1])/(m_mapPhi[0] + twoPi - m_mapPhi[nPhi-1]);
+    if (phi < m_mapPhi[nPhi-1])
+    {
+      jP0 = std::upper_bound(m_mapPhi.begin(), m_mapPhi.end(), phi) - m_mapPhi.begin() - 1;
+      jP1 = jP0 + 1;
+      wP = (phi - m_mapPhi[jP0])/(m_mapPhi[jP1] - m_mapPhi[jP0]);
+    }
+
+    const CFuint n00 = jP0*nTheta + iT;
+    const CFuint n10 = jP0*nTheta + iT + 1;
+    const CFuint n01 = jP1*nTheta + iT;
+    const CFuint n11 = jP1*nTheta + iT + 1;
+    const CFreal w00 = (1.0 - wT)*(1.0 - wP);
+    const CFreal w10 = wT*(1.0 - wP);
+    const CFreal w01 = (1.0 - wT)*wP;
+    const CFreal w11 = wT*wP;
+    const CFreal rhoB = w00*m_mapRho[n00] + w10*m_mapRho[n10] + w01*m_mapRho[n01] + w11*m_mapRho[n11];
+    const CFreal vrB  = w00*m_mapVr[n00]  + w10*m_mapVr[n10]  + w01*m_mapVr[n01]  + w11*m_mapVr[n11];
+    const CFreal pB   = w00*m_mapP[n00]   + w10*m_mapP[n10]   + w01*m_mapP[n01]   + w11*m_mapP[n11];
+    const CFreal brB  = w00*m_mapBr[n00]  + w10*m_mapBr[n10]  + w01*m_mapBr[n01]  + w11*m_mapBr[n11];
+
+    // radial v and B
+    const CFuint id = currFlxPnt.getLocalFaceID()*m_nbrFaceFlxPntsMax + currFlxPnt.getLocalFluxID();
+    m_flxPntRhos[id] = rhoB;
+    m_flxPntUs[id]   = vrB*xyz[XX]/r;
+    m_flxPntVs[id]   = vrB*xyz[YY]/r;
+    m_flxPntWs[id]   = vrB*xyz[ZZ]/r;
+    m_flxPntBxs[id]  = brB*xyz[XX]/r;
+    m_flxPntBys[id]  = brB*xyz[YY]/r;
+    m_flxPntBzs[id]  = brB*xyz[ZZ]/r;
+    m_flxPntPs[id]   = pB;
+  }
 }
 
 //////////////////////////////////////////////////////////////////////////////

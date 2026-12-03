@@ -179,6 +179,8 @@ protected: // data
   /// ID of the variable to monitor for error computation
   CFuint m_monitoredVar;
 
+  /// flag to print the L2, Linf and L1 errors of all 8 primitive variables
+  bool m_allVariables;
 
 protected: // helper functions
 

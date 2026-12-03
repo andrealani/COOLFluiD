@@ -15,6 +15,9 @@
 
 #include "Common/NotImplementedException.hh"
 
+#include <iomanip>
+#include <sstream>
+
 //////////////////////////////////////////////////////////////////////////////
 
 using namespace std;
@@ -49,6 +52,10 @@ void ComputeErrorMHD::defineConfigOptions(Config::OptionList& options)
   
   options.addConfigOption<CFuint>
     ("MonitoredVar", "ID of the variable to monitor for error computation (default: 0 - rho)");
+
+  options.addConfigOption<bool>
+    ("AllVariables", "Also print the L2, Linf and L1 errors of the 8 primitive variables "
+     "rho u v w Bx By Bz p (needs UpdateVar = Prim; default: false)");
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -101,6 +108,9 @@ ComputeErrorMHD::ComputeErrorMHD(const std::string& name) :
   
   m_monitoredVar = 0;
   setParameter("MonitoredVar", &m_monitoredVar);
+
+  m_allVariables = false;
+  setParameter("AllVariables", &m_allVariables);
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -151,6 +161,10 @@ void ComputeErrorMHD::execute()
   m_total_error_rho_L1 = 0.;
   m_total_error_B = 0.;
   m_total_nbStates = 0;
+
+  // per-variable integrals of e^2 and |e|, and max |e|, for the 8 primitive variables (AllVariables)
+  const CFuint nbPrimVars = 8;
+  std::vector<CFreal> allL2(nbPrimVars, 0.), allLi(nbPrimVars, 0.), allL1(nbPrimVars, 0.);
 
   // get the elementTypeData
   SafePtr< vector<ElementTypeData> > elemType = MeshDataStack::getActive()->getElementTypeData();
@@ -247,6 +261,18 @@ void ComputeErrorMHD::execute()
 
         // Track total error for averaging
         total_e_rho += error_rhoLi;
+
+        if (m_allVariables)
+        {
+          for (CFuint iVar = 0; iVar < nbPrimVars; ++iVar)
+          {
+            const CFreal err = fabs(stateAtQuad[iVar] - analyticalSol[iVar]);
+            const CFreal wJ = (*m_quadCellAvgSolCoefs)[iQuad]*jacobDetQuad[iQuad];
+            allL2[iVar] += wJ*err*err;
+            allL1[iVar] += wJ*err;
+            allLi[iVar] = std::max(allLi[iVar], err);
+          }
+        }
       }
       // OLD cell-level max (was taking max of integrated values):
       // e_rhoLicell = std::max(e_rhoLicell,e_rhoLi);
@@ -310,6 +336,38 @@ void ComputeErrorMHD::execute()
     // Special output for MHD vortex case
     if (m_refSolutionType == MHD_VORTEX) {
       CFLog(NOTICE, "error B: " << m_total_error_B << "\n");
+    }
+  }
+
+  if (m_allVariables)
+  {
+    std::vector<CFreal> totL2(nbPrimVars, 0.), totLi(nbPrimVars, 0.), totL1(nbPrimVars, 0.);
+#ifdef CF_HAVE_MPI
+    MPI_Comm commAll = PE::GetPE().GetCommunicator(nsp);
+    MPI_Allreduce(&allL2[0], &totL2[0], nbPrimVars, MPI_DOUBLE, MPI_SUM, commAll);
+    MPI_Allreduce(&allLi[0], &totLi[0], nbPrimVars, MPI_DOUBLE, MPI_MAX, commAll);
+    MPI_Allreduce(&allL1[0], &totL1[0], nbPrimVars, MPI_DOUBLE, MPI_SUM, commAll);
+#else
+    totL2 = allL2;
+    totLi = allLi;
+    totL1 = allL1;
+#endif
+    if (PE::GetPE().GetRank(nsp) == 0 && iter % m_showRate == 0)
+    {
+      // one line per norm: iteration, then rho u v w Bx By Bz p
+      std::ostringstream l2, li, l1;
+      l2 << std::scientific << std::setprecision(10);
+      li << std::scientific << std::setprecision(10);
+      l1 << std::scientific << std::setprecision(10);
+      for (CFuint iVar = 0; iVar < nbPrimVars; ++iVar)
+      {
+        l2 << " " << std::sqrt(totL2[iVar]);
+        li << " " << totLi[iVar];
+        l1 << " " << totL1[iVar];
+      }
+      CFLog(NOTICE, "errorAll L2 " << iter << l2.str() << "\n");
+      CFLog(NOTICE, "errorAll Linf " << iter << li.str() << "\n");
+      CFLog(NOTICE, "errorAll L1 " << iter << l1.str() << "\n");
     }
   }
 
@@ -448,7 +506,7 @@ void ComputeErrorMHD::computeManufacturedSolution(const CFreal x, const CFreal y
   analyticalSol[0] = pow(r, -5./2.);        // rho
   analyticalSol[1] = x / sqrt(r);           // u
   analyticalSol[2] = y / sqrt(r);           // v
-  analyticalSol[3] = z / sqrt(r);           // w
+  analyticalSol[3] = z / sqrt(r) + 0.017*pow(r, 5./2.);  // w
   analyticalSol[4] = x / (r*r*r);           // Bx
   analyticalSol[5] = y / (r*r*r);           // By
   analyticalSol[6] = z / (r*r*r) + 0.017;   // Bz
