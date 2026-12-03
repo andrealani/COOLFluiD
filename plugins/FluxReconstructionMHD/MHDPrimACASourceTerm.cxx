@@ -38,6 +38,7 @@ void MHDPrimACASourceTerm::defineConfigOptions(Config::OptionList& options)
   options.addConfigOption< bool >("Rotation","Switch on rotation.");
   options.addConfigOption< bool >("DecomposedEnergy","Switch on decomposed energy equation source term.");
   options.addConfigOption< std::string >("NormalizationType","Normalization type: 'Corona' or 'Heliosphere' (default: Corona)");
+  options.addConfigOption< CFreal >("RotationRate","Rotation rate [rad/s] of the frame in the Coriolis and centrifugal terms (default: 2.97e-6).");
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -55,6 +56,7 @@ MHDPrimACASourceTerm::MHDPrimACASourceTerm(const std::string& name) :
   m_p0(0.0),
   m_l0(0.0),
   m_g0(0.0),
+  m_rotationRate(2.97e-6),
   m_deCompE(false),
   m_mu0(1.2566e-6)
 { 
@@ -71,6 +73,9 @@ MHDPrimACASourceTerm::MHDPrimACASourceTerm(const std::string& name) :
 
   m_normalizationType = "Corona";
   setParameter("NormalizationType",&m_normalizationType);
+
+  m_rotationRate = 2.97e-6;
+  setParameter("RotationRate",&m_rotationRate);
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////
@@ -122,6 +127,10 @@ void MHDPrimACASourceTerm::setup()
   
   // Compute derived reference value for gravity
   m_g0 = m_V0 * m_V0 / m_l0;
+
+  if (m_rotation) {
+    CFLog(INFO, "MHDPrimACASourceTerm: RotationRate = " << m_rotationRate << " rad/s\n");
+  }
   
   CFLog(VERBOSE, "  rho0 = " << m_rho0 << " kg/m^3\n");
   CFLog(VERBOSE, "  B0   = " << m_B0 << " T\n");
@@ -172,7 +181,7 @@ void MHDPrimACASourceTerm::addSourceTerm(RealVector& resUpdates)
   const CFreal GMsun = 1.327474512e20; // SI value
 
   // --- Precompute constants once (outside iSol loop) ---
-  const CFreal Omega_phys = 2.97e-6; // sidereal rotation [rad/s]
+  const CFreal Omega_phys = m_rotationRate; // frame rotation rate [rad/s]
   const CFreal Omega_nd   = Omega_phys * m_l0 / m_V0;  // nondimensional rotation rate
   
   for (CFuint iSol = 0; iSol < nbrStates; ++iSol)
@@ -392,7 +401,7 @@ void  MHDPrimACASourceTerm::getSToStateJacobian(const CFuint iState)
   const CFreal Vz = (*((*m_cellStates)[iState]))[3];
   
   // Rotation constants (same as in addSourceTerm)
-  const CFreal Omega_phys = 2.97e-6; // sidereal rotation [rad/s]
+  const CFreal Omega_phys = m_rotationRate; // frame rotation rate [rad/s]
   const CFreal Omega_nd   = Omega_phys * m_l0 / m_V0; // nondimensional
   
   /////// Gravity

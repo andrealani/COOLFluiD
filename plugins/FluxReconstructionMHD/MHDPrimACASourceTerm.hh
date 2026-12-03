@@ -105,6 +105,9 @@ private: //data
   CFreal m_p0;
   CFreal m_l0;
   CFreal m_g0;
+
+  /// rotation rate [rad/s] of the frame
+  CFreal m_rotationRate;
   
   /// flag for decomposed energy equation source term
   bool m_deCompE;
