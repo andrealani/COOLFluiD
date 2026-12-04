@@ -8,6 +8,7 @@
 
 #include "Common/FilesystemException.hh"
 #include "Common/BadValueException.hh"
+#include "Common/ShouldNotBeHereException.hh"
 #include "Framework/NamespaceSwitcher.hh"
 
 //#include "Framework/VolumeIntegrator.hh"
@@ -290,8 +291,21 @@ void FluxReconstructionSolverData::setup()
 void FluxReconstructionSolverData::unsetup()
 {
   CFAUTOTRACE;
-  
+
   SpaceMethodData::unsetup();
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+SafePtr< BCStateComputer > FluxReconstructionSolverData::getFaceBCStateComputer(const CFuint bcIdx)
+{
+  if (isPartitionFaceBCIdx(bcIdx))
+  {
+    throw Common::ShouldNotBeHereException (FromHere(),"Boundary condition requested on a partition face: the neighbour cell of this face is on another process");
+  }
+
+  cf_assert(bcIdx < m_bcsSP.size());
+  return m_bcsSP[bcIdx];
 }
 
 

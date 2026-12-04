@@ -10,6 +10,10 @@
 #include "Common/NotImplementedException.hh"
 #include "Common/BadValueException.hh"
 #include "Common/StringOps.hh"
+#include "Common/PE.hh"
+#ifdef CF_HAVE_MPI
+#include "Common/MPI/MPIStructDef.hh"
+#endif
 
 #include "Framework/MethodCommandProvider.hh"
 #include "Framework/CFSide.hh"
@@ -819,6 +823,61 @@ void DiffRHSJacobFluxReconstructionNSSubcellBlending::setup()
     m_cellBuilders[LEFT]->releaseGE();
   }
   const CFuint nbrStates = m_cellOfState.size();
+
+  // The two-point flux on a face between an owned cell and an overlap cell reads the corrected gradient of the
+  // overlap cell. An overlap cell with a partition face (neighbour cell on another process) has no lifting from
+  // that face, so its corrected gradient is incomplete. Count the overlap cells next to an owned cell that have a
+  // partition face: with NbOverlapLayers >= 2 there are none.
+  CFuint nbrIncompleteCells = 0;
+  for (CFuint cellID = 0; cellID < nbrCells; ++cellID)
+  {
+    geoDataCell.idx = cellID;
+    GeometricEntity* cell = m_cellBuilders[LEFT]->buildGE();
+    const vector< GeometricEntity* >& faces = *cell->getNeighborGeos();
+    const vector< bool >& isFaceOnBoundary = *m_cellBuilders[LEFT]->getGeoBuilder()->getIsFaceOnBoundary();
+    const vector< CFuint >& faceBCIdx = *m_cellBuilders[LEFT]->getGeoBuilder()->getFaceBCIdx();
+    const vector< CFuint >& nghbrCellSide = *m_cellBuilders[LEFT]->getGeoBuilder()->getNeighbrCellSide();
+
+    bool hasPartitionFace = false;
+    bool hasOwnedNeighbour = false;
+    for (CFuint iFace = 0; iFace < faces.size(); ++iFace)
+    {
+      if (FluxReconstructionSolverData::isPartitionFaceBCIdx(faceBCIdx[iFace]))
+      {
+        hasPartitionFace = true;
+      }
+      else if (!isFaceOnBoundary[iFace])
+      {
+        GeometricEntity* nghbrCell = faces[iFace]->getNeighborGeo(nghbrCellSide[iFace]);
+        if ((*nghbrCell->getStates())[0]->isParUpdatable())
+        {
+          hasOwnedNeighbour = true;
+        }
+      }
+    }
+    if (hasPartitionFace && hasOwnedNeighbour)
+    {
+      ++nbrIncompleteCells;
+    }
+
+    m_cellBuilders[LEFT]->releaseGE();
+  }
+
+#ifdef CF_HAVE_MPI
+  if (PE::GetPE().IsParallel())
+  {
+    MPI_Comm comm = PE::GetPE().GetCommunicator(getMethodData().getNamespace());
+    CFuint nbrIncompleteCellsLocal = nbrIncompleteCells;
+    MPI_Allreduce(&nbrIncompleteCellsLocal, &nbrIncompleteCells, 1, MPI_UNSIGNED, MPI_SUM, comm);
+  }
+#endif
+
+  if (nbrIncompleteCells > 0)
+  {
+    throw BadValueException(FromHere(), "DiffRHSJacobNSSubcellBlending: UseSubcellDiffusion needs NbOverlapLayers >= 2 in parallel ("
+                            + StringOps::to_str(nbrIncompleteCells) + " overlap cells next to owned cells have a partition face, "
+                            + "so the two-point flux would read incomplete corrected gradients)");
+  }
 
   m_faceSamples.assign(nbrCells*m_nbrCellFlxPnts*m_nbrEqs, 0.0);
   m_sampleStamp.assign(nbrCells*m_nbrCellFlxPnts, 0);

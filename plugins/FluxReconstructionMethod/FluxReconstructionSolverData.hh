@@ -25,6 +25,7 @@
 
 #include "MathTools/RealMatrix.hh"
 #include "Framework/BlockAccumulator.hh"
+#include <limits>
 #include <map>
 #include <utility>
 
@@ -277,7 +278,25 @@ public: // functions
   {
     return &m_bcsSP;
   }
-  
+
+  /// @return the BC index of a partition face. A partition face is a face of an overlap cell whose
+  ///         neighbour cell is on another process. No boundary condition applies on it. The value is not
+  ///         std::numeric_limits< CFuint >::max(), because ConnectivityTable uses that value for an empty entry.
+  static CFuint getPartitionFaceBCIdx()
+  {
+    return std::numeric_limits< CFuint >::max() - 1;
+  }
+
+  /// @return true if bcIdx is the BC index of a partition face
+  static bool isPartitionFaceBCIdx(const CFuint bcIdx)
+  {
+    return bcIdx == getPartitionFaceBCIdx();
+  }
+
+  /// @return the BCStateComputer of the boundary face with BC index bcIdx
+  /// @throw Common::ShouldNotBeHereException if bcIdx is the BC index of a partition face
+  Common::SafePtr< BCStateComputer > getFaceBCStateComputer(const CFuint bcIdx);
+
   /// @return m_bcNameStr
   std::vector< std::string >& getBCNameStr()
   {

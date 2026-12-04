@@ -714,6 +714,12 @@ void LLAVJacobFluxReconstruction::computeDivDiscontFlx(vector< RealVector >& res
     // Reset the value of m_nbrFaceFlxPnts in case it is not the same for all faces (Prism)
     m_nbrFaceFlxPnts = (*m_faceFlxPntConn)[iFace].size();
 
+    // a partition face has its neighbour cell on another process: no boundary condition and no correction there
+    if (FluxReconstructionSolverData::isPartitionFaceBCIdx((*m_faceBCIdx[m_pertSide])[iFace]))
+    {
+      continue;
+    }
+
     if (!((*m_isFaceOnBoundary[m_pertSide])[iFace]))
     {
       for (CFuint iFlxPnt = 0; iFlxPnt < m_nbrFaceFlxPnts; ++iFlxPnt)
@@ -821,7 +827,7 @@ void LLAVJacobFluxReconstruction::computeDivDiscontFlx(vector< RealVector >& res
       }
 
       // compact gradient of the artificial viscosity variables on this boundary face
-      computeCompactBR2BndFaceGradientAV(*m_cells[m_pertSide],*(*m_faces[m_pertSide])[iFace],iFace,(*m_bcStateComputers)[(*m_faceBCIdx[m_pertSide])[iFace]],
+      computeCompactBR2BndFaceGradientAV(*m_cells[m_pertSide],*(*m_faces[m_pertSide])[iFace],iFace,getMethodData().getFaceBCStateComputer((*m_faceBCIdx[m_pertSide])[iFace]),
                                          m_unitNormalFlxPnts2,m_flxPntCoords,m_cellGradFlxPnt[0]);
 
       // compute ghost gradients
@@ -837,9 +843,9 @@ void LLAVJacobFluxReconstruction::computeDivDiscontFlx(vector< RealVector >& res
       }
       else
       {
-        (*m_bcStateComputers)[(*m_faceBCIdx[m_pertSide])[iFace]]->setFace(((*m_faces[m_pertSide])[iFace]));
+        getMethodData().getFaceBCStateComputer((*m_faceBCIdx[m_pertSide])[iFace])->setFace(((*m_faces[m_pertSide])[iFace]));
 
-	      (*m_bcStateComputers)[(*m_faceBCIdx[m_pertSide])[iFace]]->computeGhostGradients(m_cellGradFlxPnt[0],m_flxPntGhostGrads,m_unitNormalFlxPnts2,m_flxPntCoords);
+	      getMethodData().getFaceBCStateComputer((*m_faceBCIdx[m_pertSide])[iFace])->computeGhostGradients(m_cellGradFlxPnt[0],m_flxPntGhostGrads,m_unitNormalFlxPnts2,m_flxPntCoords);
       }
 
       for (CFuint iFlxPnt = 0; iFlxPnt < m_nbrFaceFlxPnts; ++iFlxPnt)
@@ -1034,6 +1040,12 @@ void LLAVJacobFluxReconstruction::computeDivDiscontFlxNeighb(RealVector& residua
     // Reset the value of m_nbrFaceFlxPnts in case it is not the same for all faces (Prism)
     m_nbrFaceFlxPnts = (*m_faceFlxPntConn)[iFace].size();
 
+    // a partition face has its neighbour cell on another process: no boundary condition and no correction there
+    if (FluxReconstructionSolverData::isPartitionFaceBCIdx((*m_faceBCIdx[side])[iFace]))
+    {
+      continue;
+    }
+
     if (!((*m_isFaceOnBoundary[side])[iFace]))
     {
       for (CFuint iFlxPnt = 0; iFlxPnt < m_nbrFaceFlxPnts; ++iFlxPnt)
@@ -1141,7 +1153,7 @@ void LLAVJacobFluxReconstruction::computeDivDiscontFlxNeighb(RealVector& residua
       }
 
       // compact gradient of the artificial viscosity variables on this boundary face
-      computeCompactBR2BndFaceGradientAV(*m_cells[side],*(*m_faces[side])[iFace],iFace,(*m_bcStateComputers)[(*m_faceBCIdx[side])[iFace]],
+      computeCompactBR2BndFaceGradientAV(*m_cells[side],*(*m_faces[side])[iFace],iFace,getMethodData().getFaceBCStateComputer((*m_faceBCIdx[side])[iFace]),
                                          m_unitNormalFlxPnts2,m_flxPntCoords,m_cellGradFlxPnt[0]);
 
       // compute ghost gradients
@@ -1158,10 +1170,10 @@ void LLAVJacobFluxReconstruction::computeDivDiscontFlxNeighb(RealVector& residua
       else
       {
 
-        (*m_bcStateComputers)[(*m_faceBCIdx[side])[iFace]]->setFace(((*m_faces[side])[iFace]));
+        getMethodData().getFaceBCStateComputer((*m_faceBCIdx[side])[iFace])->setFace(((*m_faces[side])[iFace]));
 
 
-	      (*m_bcStateComputers)[(*m_faceBCIdx[side])[iFace]]->computeGhostGradients(m_cellGradFlxPnt[0],m_flxPntGhostGrads,m_unitNormalFlxPnts2,m_flxPntCoords);
+	      getMethodData().getFaceBCStateComputer((*m_faceBCIdx[side])[iFace])->computeGhostGradients(m_cellGradFlxPnt[0],m_flxPntGhostGrads,m_unitNormalFlxPnts2,m_flxPntCoords);
       }
       
       for (CFuint iFlxPnt = 0; iFlxPnt < m_nbrFaceFlxPnts; ++iFlxPnt)

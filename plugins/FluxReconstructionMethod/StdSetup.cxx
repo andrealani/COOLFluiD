@@ -658,6 +658,13 @@ void StdSetup::setBndFacesBCType()
 	//throw Common::ShouldNotBeHereException (FromHere(),"Boundary condition corresponding to boundary face not found...");
       }
 
+      // the faces of a partition TRS have their neighbour cell on another process: they get the BC index of a
+      // partition face, for which no boundary condition exists
+      if (trsList[iTRS]->hasTag("partition"))
+      {
+        bcIdx = FluxReconstructionSolverData::getPartitionFaceBCIdx();
+      }
+
       // loop over faces
       for (CFuint iFace = 0; iFace < nbrFaces; ++iFace)
       {

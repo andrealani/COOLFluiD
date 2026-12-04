@@ -672,6 +672,12 @@ void LLAVFluxReconstruction::computeDivDiscontFlx(vector< RealVector >& residual
     // Reset the value of m_nbrFaceFlxPnts in case it is not the same for all faces (Prism)
       m_nbrFaceFlxPnts = (*m_faceFlxPntConn)[iFace].size();
 
+    // a partition face has its neighbour cell on another process: no boundary condition and no correction there
+    if (FluxReconstructionSolverData::isPartitionFaceBCIdx((*m_faceBCIdxCell)[iFace]))
+    {
+      continue;
+    }
+
     if (!((*m_isFaceOnBoundaryCell)[iFace]))
     {
       for (CFuint iFlxPnt = 0; iFlxPnt < m_nbrFaceFlxPnts; ++iFlxPnt)
@@ -771,7 +777,7 @@ void LLAVFluxReconstruction::computeDivDiscontFlx(vector< RealVector >& residual
       }
 
       // compact gradient of the artificial viscosity variables on this boundary face
-      computeCompactBR2BndFaceGradientAV(*m_cell,*(*m_faces)[iFace],iFace,(*m_bcStateComputers)[(*m_faceBCIdxCell)[iFace]],
+      computeCompactBR2BndFaceGradientAV(*m_cell,*(*m_faces)[iFace],iFace,getMethodData().getFaceBCStateComputer((*m_faceBCIdxCell)[iFace]),
                                          m_unitNormalFlxPnts2,m_flxPntCoords,m_cellGradFlxPnt[0]);
 
       // compute ghost gradients
@@ -789,7 +795,7 @@ void LLAVFluxReconstruction::computeDivDiscontFlx(vector< RealVector >& residual
       }
       else
       {
-	(*m_bcStateComputers)[(*m_faceBCIdxCell)[iFace]]->computeGhostGradients(m_cellGradFlxPnt[0],m_flxPntGhostGrads,m_unitNormalFlxPnts2,m_flxPntCoords);
+	getMethodData().getFaceBCStateComputer((*m_faceBCIdxCell)[iFace])->computeGhostGradients(m_cellGradFlxPnt[0],m_flxPntGhostGrads,m_unitNormalFlxPnts2,m_flxPntCoords);
       }
 
       for (CFuint iFlxPnt = 0; iFlxPnt < m_nbrFaceFlxPnts; ++iFlxPnt)

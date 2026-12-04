@@ -776,13 +776,12 @@ void DiffRHSFluxReconstruction::computeBndFacesAVResidual(GeometricEntity& cell,
   const std::vector< GeometricEntity* >* faces = cell.getNeighborGeos();
   const CFuint nbrFaces = faces->size();
 
-  SafePtr< vector< SafePtr< BCStateComputer > > > bcStateComputers = getMethodData().getBCStateComputers();
-
   DataHandle< vector< CFreal > > faceJacobVecSizeFaceFlxPnts = socket_faceJacobVecSizeFaceFlxPnts.getDataHandle();
 
   for (CFuint iFace = 0; iFace < nbrFaces; ++iFace)
   {
-    if (!isFaceOnBoundary[iFace])
+    // internal faces, and partition faces (neighbour cell on another process), have no boundary flux
+    if (!isFaceOnBoundary[iFace] || FluxReconstructionSolverData::isPartitionFaceBCIdx(faceBCIdx[iFace]))
     {
       continue;
     }
@@ -808,7 +807,7 @@ void DiffRHSFluxReconstruction::computeBndFacesAVResidual(GeometricEntity& cell,
     }
 
     // compact BR2 gradient of the artificial viscosity variables on this face
-    computeCompactBR2BndFaceGradientAV(cell,face,iFace,(*bcStateComputers)[faceBCIdx[iFace]],unitNormals,flxPntCoords,m_bndFaceGradPtrsAV);
+    computeCompactBR2BndFaceGradientAV(cell,face,iFace,getMethodData().getFaceBCStateComputer(faceBCIdx[iFace]),unitNormals,flxPntCoords,m_bndFaceGradPtrsAV);
 
     for (CFuint iFlx = 0; iFlx < nbrFaceFlxPnts; ++iFlx)
     {
