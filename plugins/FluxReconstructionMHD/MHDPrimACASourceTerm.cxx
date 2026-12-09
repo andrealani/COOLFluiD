@@ -39,6 +39,7 @@ void MHDPrimACASourceTerm::defineConfigOptions(Config::OptionList& options)
   options.addConfigOption< bool >("DecomposedEnergy","Switch on decomposed energy equation source term.");
   options.addConfigOption< std::string >("NormalizationType","Normalization type: 'Corona' or 'Heliosphere' (default: Corona)");
   options.addConfigOption< CFreal >("RotationRate","Rotation rate [rad/s] of the frame in the Coriolis and centrifugal terms (default: 2.97e-6).");
+  options.addConfigOption< CFreal >("ReferenceLength","Length scale [m] of the gravity and rotation terms; <= 0 (default) keeps the value of the normalization type (Corona 6.9e8, Heliosphere 6.9551e8).");
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -57,6 +58,7 @@ MHDPrimACASourceTerm::MHDPrimACASourceTerm(const std::string& name) :
   m_l0(0.0),
   m_g0(0.0),
   m_rotationRate(2.97e-6),
+  m_refLength(0.0),
   m_deCompE(false),
   m_mu0(1.2566e-6)
 { 
@@ -76,6 +78,9 @@ MHDPrimACASourceTerm::MHDPrimACASourceTerm(const std::string& name) :
 
   m_rotationRate = 2.97e-6;
   setParameter("RotationRate",&m_rotationRate);
+
+  m_refLength = 0.0;
+  setParameter("ReferenceLength",&m_refLength);
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////
@@ -125,6 +130,11 @@ void MHDPrimACASourceTerm::setup()
     m_l0   = 6.9e8;           // m
   }
   
+  if (m_refLength > 0.0) {
+    m_l0 = m_refLength;
+    CFLog(INFO, "MHDPrimACASourceTerm: ReferenceLength = " << m_l0 << " m\n");
+  }
+
   // Compute derived reference value for gravity
   m_g0 = m_V0 * m_V0 / m_l0;
 

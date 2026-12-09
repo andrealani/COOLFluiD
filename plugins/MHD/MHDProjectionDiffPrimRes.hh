@@ -133,6 +133,12 @@ public:
     return std::max(_eta, _nu);
   }
 
+  /// Get the magnetic resistivity eta
+  CFreal getEta() const {return _eta;}
+
+  /// Get the kinematic viscosity nu
+  CFreal getNu() const {return _nu;}
+
 protected:
 
   /**

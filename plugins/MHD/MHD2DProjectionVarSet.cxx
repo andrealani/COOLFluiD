@@ -39,18 +39,19 @@ void MHD2DProjectionVarSet::computeFlux (const RealVector& data,
   const CFreal rho = data[MHDTerm::RHO];
   const CFreal u = data[MHDTerm::VX];
   const CFreal v = data[MHDTerm::VY];
+  const CFreal w = data[MHDTerm::VZ];
   const CFreal Bx = data[MHDTerm::BX];
   const CFreal By = data[MHDTerm::BY];
   const CFreal Bz = data[MHDTerm::BZ];
   const CFreal Vn = u*nx  + v*ny;
   const CFreal Bn = Bx*nx + By*ny;
   const CFreal B2 = Bx*Bx + By*By + Bz*Bz;
-  const CFreal VdotB = u*Bx  + v*By;
+  const CFreal VdotB = u*Bx  + v*By + w*Bz;
   const CFreal p = data[MHDTerm::P];
   const CFreal phi = data[MHDProjectionTerm::PHI];
   const CFreal P = p + 0.5*B2;
   const CFreal E = p/(getModel()->getGamma() - 1.0) + 0.5*
-    (rho*(u*u + v*v) + B2);
+    (rho*(u*u + v*v + w*w) + B2);
 
   const CFreal refSpeed = getModel()->getRefSpeed();
   const CFreal refSpeedSq = refSpeed*refSpeed;
@@ -58,10 +59,10 @@ void MHD2DProjectionVarSet::computeFlux (const RealVector& data,
   _fluxArray[0] = Vn*rho;
   _fluxArray[1] = Vn*rho*u - Bn*Bx + P*nx;
   _fluxArray[2] = Vn*rho*v - Bn*By + P*ny;
-  _fluxArray[3] = - Bn*Bz;
+  _fluxArray[3] = Vn*rho*w - Bn*Bz;
   _fluxArray[4] = (v*Bx - By*u)*ny + phi*nx;
   _fluxArray[5] = (u*By - Bx*v)*nx + phi*ny;
-  _fluxArray[6] = u*Bz*nx + v*Bz*ny;
+  _fluxArray[6] = (u*Bz - Bx*w)*nx + (v*Bz - By*w)*ny;
   _fluxArray[7] = Vn*(E + P) - Bn*VdotB;
   _fluxArray[8] = refSpeedSq*Bn;
 }
@@ -113,7 +114,7 @@ RealVector& MHD2DProjectionVarSet::computeTanakaFluxPowell99Formulation(const Re
   _tanakaFlux[3] = Vn*rho*w - Bn1*Bz1 - Bn0*Bz1;
   _tanakaFlux[4] = (v*Bx1 - By1*u)*ny + (v*Bx0 - By0*u)*ny + phi*nx;
   _tanakaFlux[5] = (u*By1 - Bx1*v)*nx + (u*By0 - Bx0*v)*nx + phi*ny;
-  _tanakaFlux[6] = (u*Bz1 - Bx1*w)*nx + (v*Bz1 - By1*w)*ny + (Bx0*w)*nx + (By0*w)*ny;
+  _tanakaFlux[6] = (u*Bz1 - Bx1*w)*nx + (v*Bz1 - By1*w)*ny - (Bx0*w)*nx - (By0*w)*ny;
   _tanakaFlux[7] = Vn*(E1 + p + 0.5*sqB1) - Bn1*VdotB1 + Vn*B1dotB0 - Bn0*VdotB1;
   _tanakaFlux[8] = refSpeedSq*Bn1;
 
@@ -127,22 +128,31 @@ void MHD2DProjectionVarSet::computeStateFlux (const RealVector& data)
   const CFreal rho = data[MHDTerm::RHO];
   const CFreal u = data[MHDTerm::VX];
   const CFreal v = data[MHDTerm::VY];
+  const CFreal w = data[MHDTerm::VZ];
   const CFreal Bx = data[MHDTerm::BX];
   const CFreal By = data[MHDTerm::BY];
   const CFreal Bz = data[MHDTerm::BZ];
   const CFreal BxBy = Bx*By;
+  const CFreal BxBz = Bx*Bz;
+  const CFreal ByBz = By*Bz;
   const CFreal B2 = Bx*Bx + By*By + Bz*Bz;
-  const CFreal VdotB = u*Bx  + v*By;
+  const CFreal VdotB = u*Bx  + v*By + w*Bz;
   const CFreal vBx = v*Bx;
+  const CFreal wBx = w*Bx;
   const CFreal uBy = u*By;
+  const CFreal wBy = w*By;
+  const CFreal uBz = u*Bz;
+  const CFreal vBz = v*Bz;
   const CFreal p = data[MHDTerm::P];
   const CFreal phi = data[MHDProjectionTerm::PHI];
   const CFreal P = p + 0.5*B2;
   const CFreal E = p/(getModel()->getGamma() - 1.0) + 0.5*
-    (rho*(u*u + v*v) + B2);
+    (rho*(u*u + v*v + w*w) + B2);
   const CFreal rhoU = rho*u;
   const CFreal rhoV = rho*v;
   const CFreal rhoUV = rhoU*v;
+  const CFreal rhoUW = rhoU*w;
+  const CFreal rhoVW = rhoV*w;
   const CFreal rhoUU = rhoU*u;
   const CFreal rhoVV = rhoV*v;
 
@@ -152,14 +162,14 @@ void MHD2DProjectionVarSet::computeStateFlux (const RealVector& data)
   _physFlux(0,XX) = rhoU;
   _physFlux(0,YY) = rhoV;
 
-  _physFlux(1,XX) = rhoUU + Bx*Bx + P;
-  _physFlux(1,YY) = rhoUV + BxBy;
+  _physFlux(1,XX) = rhoUU - Bx*Bx + P;
+  _physFlux(1,YY) = rhoUV - BxBy;
 
-  _physFlux(2,XX) = rhoUV + BxBy;
-  _physFlux(2,YY) = rhoVV + By*By + P;
+  _physFlux(2,XX) = rhoUV - BxBy;
+  _physFlux(2,YY) = rhoVV - By*By + P;
 
-  _physFlux(3,XX) = -Bz*Bx;
-  _physFlux(3,YY) = -Bz*By;
+  _physFlux(3,XX) = rhoUW - BxBz;
+  _physFlux(3,YY) = rhoVW - ByBz;
 
   _physFlux(4,XX) = phi;
   _physFlux(4,YY) = vBx - uBy;
@@ -167,8 +177,8 @@ void MHD2DProjectionVarSet::computeStateFlux (const RealVector& data)
   _physFlux(5,XX) = uBy - vBx;
   _physFlux(5,YY) = phi;
 
-  _physFlux(6,XX) = u*Bz;
-  _physFlux(6,YY) = v*Bz;
+  _physFlux(6,XX) = uBz - wBx;
+  _physFlux(6,YY) = vBz - wBy;
 
   _physFlux(7,XX) = u*(E + P) - Bx*VdotB;
   _physFlux(7,YY) = v*(E + P) - By*VdotB;

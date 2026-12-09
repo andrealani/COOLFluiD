@@ -108,6 +108,9 @@ private: //data
 
   /// rotation rate [rad/s] of the frame
   CFreal m_rotationRate;
+
+  /// length scale overriding the normalization default when > 0
+  CFreal m_refLength;
   
   /// flag for decomposed energy equation source term
   bool m_deCompE;

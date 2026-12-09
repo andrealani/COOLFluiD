@@ -16,6 +16,8 @@ MHDGradientComputer.hh
 MHDGradientComputer.cxx
 DiffRHSFluxReconstructionMHD.hh
 DiffRHSFluxReconstructionMHD.cxx
+DiffRHSJacobFluxReconstructionMHD.hh
+DiffRHSJacobFluxReconstructionMHD.cxx
 MHDJacobBlendingCommands.hh
 MHDJacobBlendingCommands.cxx
 BCSuperOutletProj3DMHD.hh
@@ -24,6 +26,8 @@ BCSuperInletProjMHD.hh
 BCSuperInletProjMHD.cxx
 BCPerfectlyConductingWallProj2DMHD.hh
 BCPerfectlyConductingWallProj2DMHD.cxx
+BCAxisProj2DMHD.hh
+BCAxisProj2DMHD.cxx
 BCPerfectlyConductingWallProj3DMHD.hh
 BCPerfectlyConductingWallProj3DMHD.cxx
 BCInletHelioUnsteadyMHD.hh
@@ -32,6 +36,8 @@ MHDConsACASourceTerm.hh
 MHDConsACASourceTerm.cxx
 MHDPrimACASourceTerm.hh
 MHDPrimACASourceTerm.cxx
+MHD2DAxiSourceTerm.hh
+MHD2DAxiSourceTerm.cxx
 ManufacturedMHDSourceTerm.hh
 ManufacturedMHDSourceTerm.cxx
 LLAVFluxReconstructionMHD.hh
