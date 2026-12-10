@@ -110,6 +110,7 @@ private:
   CFint _deCompE;
   CFint _CHIANTI9;
   CFint _rotation;
+  CFreal _rotationRate;
   //CFreal _TriD;
 //  CFint _zplus;
 //  CFint _zminus;

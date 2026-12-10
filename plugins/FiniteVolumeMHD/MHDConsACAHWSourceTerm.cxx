@@ -80,6 +80,8 @@ MHDConsACAHWSourceTerm::MHDConsACAHWSourceTerm(const std::string& name) :
   setParameter("deCompEorNot", &_deCompE);
   _rotation = 0;
   setParameter("Rotation", &_rotation);
+  _rotationRate = 2.97e-6;
+  setParameter("RotationRate", &_rotationRate);
   //_TriD = 1.0;
   //setParameter("TriD_factor", &_TriD);
 
@@ -118,6 +120,7 @@ void MHDConsACAHWSourceTerm::defineConfigOptions(Config::OptionList& options)
   //options.addConfigOption< CFreal >("TriD_factor", "Amount of fraction in Z- direction considered.");
   options.addConfigOption< CFint >("wavepressure", "save approximated wavepressure term.");
   options.addConfigOption< CFint >("Rotation", "Switch on rotation (Coriolis and centrifugal forces).");
+  options.addConfigOption< CFreal >("RotationRate", "Rotation rate [rad/s] of the frame in the Coriolis and centrifugal terms (default: 2.97e-6).");
 //  options.addConfigOption< CFint >("zplus", "z plus term from WKB");
 //  options.addConfigOption< CFint >("zminus", "z minus term from WKB");
   
@@ -150,6 +153,10 @@ void MHDConsACAHWSourceTerm::setup()
   _gradVx.resize(PhysicalModelStack::getActive()->getDim(),0.);
   _gradVy.resize(PhysicalModelStack::getActive()->getDim(),0.);
   _gradVz.resize(PhysicalModelStack::getActive()->getDim(),0.);
+
+  if (_rotation == 1) {
+    CFLog(INFO, "MHDConsACAHWSourceTerm: RotationRate = " << _rotationRate << " rad/s\n");
+  }
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -692,8 +699,8 @@ void MHDConsACAHWSourceTerm::computeSource(Framework::GeometricEntity *const ele
 
 	  // Rotation source terms (Coriolis and centrifugal forces)
 	  if (_rotation == 1) {
-		  // Sidereal rotation rate [rad/s]
-		  const CFreal Omega_phys = 2.97e-6;
+		  // Frame rotation rate [rad/s]
+		  const CFreal Omega_phys = _rotationRate;
 		  // Non-dimensional rotation rate
 		  const CFreal Omega_nd = Omega_phys * RSun / vRef;
 
@@ -729,7 +736,7 @@ void MHDConsACAHWSourceTerm::computeSource(Framework::GeometricEntity *const ele
 
 	  // Rotation contribution to energy equation
 	  if (_rotation == 1) {
-		  const CFreal Omega_phys = 2.97e-6;
+		  const CFreal Omega_phys = _rotationRate;
 		  const CFreal Omega_nd = Omega_phys * RSun / vRef;
 
 		  // Centrifugal acceleration
