@@ -253,6 +253,7 @@ protected: // helper function
 
   /**
    * Interpolate the 5-variable map to the boundary flux points (bilinear in colatitude and longitude)
+   * and add the tangential v and B of the rotating frame
    */
   void performFiveVarInterpolation(const std::vector<FlxPntStruct>& bndFlxPnts);
 
@@ -404,8 +405,11 @@ protected: // data
   /// last time when interpolation was performed (for efficiency)
   CFreal m_lastInterpolationTime;
 
-  /// inlet variables: 8 = full state map, 5 = map of v_r, n, T, B_r
+  /// inlet variables: 8 = full state map, 5 = map of v_r, n, T, B_r with v_phi and B_phi of the rotating frame
   CFuint m_inletVariables;
+
+  /// rotation rate [rad/s] of the frame for InletVariables = 5
+  CFreal m_rotationRate;
 
   /// colatitudes and longitudes [rad] of the 5-variable map
   std::vector<CFreal> m_mapTheta;

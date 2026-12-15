@@ -111,7 +111,11 @@ void BCInletHelioUnsteadyMHD::defineConfigOptions(Config::OptionList& options)
 
   options.addConfigOption<CFuint>
     ("InletVariables", "8 (default): full state map. 5: map of v_r, n, T, B_r (SI) in FileNameTw, "
-     "zero tangential v and B.");
+     "v_theta = B_theta = 0, v_phi = -Omega r sin(theta), B_phi = B_r v_phi / v_r (Omega = RotationRate).");
+
+  options.addConfigOption<CFreal>
+    ("RotationRate", "Rotation rate [rad/s] of the frame for InletVariables = 5 (default: 2.97e-6). "
+     "Must equal MHDPrimACASourceTerm.RotationRate.");
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -214,6 +218,9 @@ BCInletHelioUnsteadyMHD::BCInletHelioUnsteadyMHD(const std::string& name) :
 
   m_inletVariables = 8;
   this->setParameter("InletVariables",&m_inletVariables);
+
+  m_rotationRate = 2.97e-6;
+  this->setParameter("RotationRate",&m_rotationRate);
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -618,6 +625,7 @@ void BCInletHelioUnsteadyMHD::setup()
     }
     m_useTimeInterpolation = false;
     readFiveVarData(m_fileNameTw[0]);
+    CFLog(INFO, "BCInletHelioUnsteadyMHD: RotationRate = " << m_rotationRate << " rad/s\n");
   } else if (m_fileNameTw.size() > 1) {
     // multiple files for time interpolation
     m_useTimeInterpolation = true;
@@ -2066,6 +2074,11 @@ void BCInletHelioUnsteadyMHD::readFiveVarData(const std::string& fileName)
     m_mapVr[i]  = vr[i]/v0;
     m_mapP[i]   = kB*n[i]*T[i]/p0;
     m_mapBr[i]  = br[i]/b0;
+    // B_phi = B_r v_phi / v_r needs v_r > 0
+    if (!(m_mapVr[i] > 0.0))
+    {
+      throw Common::BadValueException(FromHere(), fname.string() + ": v_r must be positive");
+    }
   }
 
   CFLog(INFO, "BCInletHelioUnsteadyMHD::readFiveVarData() => " << nTheta << " x " << nPhi
@@ -2082,6 +2095,12 @@ void BCInletHelioUnsteadyMHD::performFiveVarInterpolation(const std::vector<FlxP
   const CFreal twoPi = 2.0*MathConsts::CFrealPi();
   const CFuint nTheta = m_mapTheta.size();
   const CFuint nPhi = m_mapPhi.size();
+
+  // nondimensional rotation rate Omega l0 / v0 about +z, as MHDPrimACASourceTerm with
+  // NormalizationType = Heliosphere: length scale l0 = 1 RSun [m], speed v0 [m/s]
+  const CFreal l0 = 6.9551e8;
+  const CFreal v0 = 4.87731918e4;
+  const CFreal omega = m_rotationRate*l0/v0;
 
   const CFuint nbBnd = bndFlxPnts.size();
   for (CFuint iFlx = 0; iFlx < nbBnd; ++iFlx)
@@ -2132,14 +2151,18 @@ void BCInletHelioUnsteadyMHD::performFiveVarInterpolation(const std::vector<FlxP
     const CFreal pB   = w00*m_mapP[n00]   + w10*m_mapP[n10]   + w01*m_mapP[n01]   + w11*m_mapP[n11];
     const CFreal brB  = w00*m_mapBr[n00]  + w10*m_mapBr[n10]  + w01*m_mapBr[n01]  + w11*m_mapBr[n11];
 
-    // radial v and B
+    // radial v and B from the map. Rotating frame: v_theta = B_theta = 0, v_phi = -Omega r sin(theta),
+    // B_phi = B_r v_phi / v_r. In Cartesian components, v_phi e_phi = Omega (y, -x, 0).
+    const CFreal vPhiX = omega*xyz[YY];
+    const CFreal vPhiY = -omega*xyz[XX];
+    const CFreal bOverV = brB/vrB;
     const CFuint id = currFlxPnt.getLocalFaceID()*m_nbrFaceFlxPntsMax + currFlxPnt.getLocalFluxID();
     m_flxPntRhos[id] = rhoB;
-    m_flxPntUs[id]   = vrB*xyz[XX]/r;
-    m_flxPntVs[id]   = vrB*xyz[YY]/r;
+    m_flxPntUs[id]   = vrB*xyz[XX]/r + vPhiX;
+    m_flxPntVs[id]   = vrB*xyz[YY]/r + vPhiY;
     m_flxPntWs[id]   = vrB*xyz[ZZ]/r;
-    m_flxPntBxs[id]  = brB*xyz[XX]/r;
-    m_flxPntBys[id]  = brB*xyz[YY]/r;
+    m_flxPntBxs[id]  = brB*xyz[XX]/r + bOverV*vPhiX;
+    m_flxPntBys[id]  = brB*xyz[YY]/r + bOverV*vPhiY;
     m_flxPntBzs[id]  = brB*xyz[ZZ]/r;
     m_flxPntPs[id]   = pB;
   }
