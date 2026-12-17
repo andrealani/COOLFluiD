@@ -178,6 +178,24 @@ void HelioInitState::setup()
   CFLog(INFO, "HelioInitState: Reading surface data from " << m_fileNameTw << "\n");
   readSurfaceData(m_surfaces, m_fileNameTw);
 
+  // unit direction of each surface point, for the angular search
+  for (CFuint is = 0; is < m_surfaces.size(); ++is) {
+    SurfaceData& sf = *m_surfaces[is];
+    const CFuint nbPoints = sf.rho.size();
+    sf.norm.resize(nbPoints);
+    sf.uhat.resize(nbPoints, 3);
+    for (CFuint ip = 0; ip < nbPoints; ++ip) {
+      const CFreal px = sf.xyz(ip, 0);
+      const CFreal py = sf.xyz(ip, 1);
+      const CFreal pz = (m_dim == DIM_3D) ? sf.xyz(ip, 2) : 0.0;
+      const CFreal pr = std::sqrt(px*px + py*py + pz*pz);
+      sf.norm[ip] = pr;
+      sf.uhat(ip, 0) = (pr < 1.0e-14) ? 0.0 : px / pr;
+      sf.uhat(ip, 1) = (pr < 1.0e-14) ? 0.0 : py / pr;
+      sf.uhat(ip, 2) = (pr < 1.0e-14) ? 0.0 : pz / pr;
+    }
+  }
+
   // auto-detect inner boundary radius if not specified
   if (m_innerRadius <= 0.0) {
     m_rBoundary = MathTools::MathConsts::CFrealMax();
@@ -341,6 +359,10 @@ void HelioInitState::interpolateSurface(const RealVector& queryCoords,
   const CFuint nbSurf = m_surfaces.size();
   bool exactMatch = false;
 
+  // points with a cosine below cosFarthest are farther than all kept points
+  // (-2 while fewer than m_nbClosestPoints points are kept)
+  CFreal cosFarthest = -2.0;
+
   for (CFuint is = 0; is < nbSurf && (!exactMatch); ++is)
   {
     const SurfaceData& sf = *m_surfaces[is];
@@ -348,21 +370,16 @@ void HelioInitState::interpolateSurface(const RealVector& queryCoords,
 
     for (CFuint ip = 0; ip < nbPoints; ++ip)
     {
-      // compute unit direction of boundary point
-      CFreal px = sf.xyz(ip, 0);
-      CFreal py = sf.xyz(ip, 1);
-      CFreal pz = (m_dim == DIM_3D) ? sf.xyz(ip, 2) : 0.0;
-      CFreal pr = std::sqrt(px*px + py*py + pz*pz);
+      if (sf.norm[ip] < 1.0e-14) continue;
 
-      if (pr < 1.0e-14) continue;
-
-      CFreal phat_x = px / pr;
-      CFreal phat_y = py / pr;
-      CFreal phat_z = pz / pr;
+      const CFreal phat_x = sf.uhat(ip, 0);
+      const CFreal phat_y = sf.uhat(ip, 1);
+      const CFreal phat_z = sf.uhat(ip, 2);
 
       // angular distance on unit sphere
       CFreal cosAngle = qhat_x*phat_x + qhat_y*phat_y + qhat_z*phat_z;
       cosAngle = std::max(-1.0, std::min(1.0, cosAngle));
+      if (cosAngle < cosFarthest) continue;
       CFreal angDist = std::acos(cosAngle);
 
       if (angDist < 1.0e-10)
@@ -397,6 +414,12 @@ void HelioInitState::interpolateSurface(const RealVector& queryCoords,
         closestPoint.surfaceIDs[counter] = is;
         closestPoint.pointsIDs[counter]  = ip;
         closestPoint.r[counter]          = angDist;
+
+        // r[0] is the largest kept distance; the margin keeps the points
+        // near the bound on the exact acos path
+        if (closestPoint.r[0] < MathTools::MathConsts::CFrealMax()) {
+          cosFarthest = std::cos(closestPoint.r[0]) - 1.0e-12;
+        }
       }
     }
   }

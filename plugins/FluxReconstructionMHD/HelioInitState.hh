@@ -66,6 +66,10 @@ protected:
     RealVector By;
     RealVector Bz;
     RealVector p;
+    /// distance of each point from the origin
+    RealVector norm;
+    /// unit direction of each point (zero if norm < 1e-14)
+    RealMatrix uhat;
   };
 
   /// Local nested class for closest point search
