@@ -28,6 +28,7 @@ namespace COOLFluiD {
  * Reads the same .dat file format as BCInletHelioUnsteadyMHD, interpolates
  * angularly to each solution point, and applies radial decay:
  *   rho ~ r^-2, Br ~ r^-2, p ~ r^(-2*gamma), Parker spiral for Bphi.
+ * Vphi = -Omega r sin(theta) in the rotating frame, else Vphi ~ r^-1.
  *
  * @author Rayan Dhib
  */
@@ -128,6 +129,9 @@ protected: // data
 
   /// solar rotation rate (non-dimensional)
   CFreal m_omegaSun;
+
+  /// rotating frame: Vphi = -Omega r sin(theta)
+  bool m_rotatingFrame;
 
   /// input variable set name
   std::string m_inputVarStr;

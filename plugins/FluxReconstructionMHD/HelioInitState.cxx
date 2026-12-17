@@ -50,6 +50,9 @@ void HelioInitState::defineConfigOptions(Config::OptionList& options)
     "Wind Bphi via Parker spiral formula (default: true).");
   options.addConfigOption< CFreal >("SunRotationRate",
     "Non-dimensional solar rotation rate Omega*l0/V0 (default: 0.0409 for helio normalization).");
+  options.addConfigOption< bool >("RotatingFrame",
+    "Rotating frame: Vphi = -SunRotationRate*r*sin(theta). "
+    "False: Vphi of the surface data times r_bc/r (default: true).");
   options.addConfigOption< std::string >("InputVar",
     "Input variable set name (default: empty = same as update var).");
 }
@@ -64,6 +67,7 @@ HelioInitState::HelioInitState(const std::string& name) :
   m_velExponent(0.0),
   m_parkerSpiral(true),
   m_omegaSun(0.0409),
+  m_rotatingFrame(true),
   m_inputVarStr(""),
   m_surfaces(),
   m_rBoundary(0.0),
@@ -84,6 +88,7 @@ HelioInitState::HelioInitState(const std::string& name) :
   setParameter("VelocityExponent",    &m_velExponent);
   setParameter("IncludeParkerSpiral", &m_parkerSpiral);
   setParameter("SunRotationRate",     &m_omegaSun);
+  setParameter("RotatingFrame",       &m_rotatingFrame);
   setParameter("InputVar",            &m_inputVarStr);
 }
 
@@ -205,6 +210,7 @@ void HelioInitState::setup()
   CFLog(INFO, "HelioInitState: VelocityExponent = " << m_velExponent << "\n");
   CFLog(INFO, "HelioInitState: IncludeParkerSpiral = " << m_parkerSpiral << "\n");
   CFLog(INFO, "HelioInitState: SunRotationRate = " << m_omegaSun << "\n");
+  CFLog(INFO, "HelioInitState: RotatingFrame = " << m_rotatingFrame << "\n");
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -497,9 +503,11 @@ void HelioInitState::applyParkerDecay(const RealVector& coords,
   rho *= (inv_r_ratio * inv_r_ratio);
 
   // Velocity: Vr ~ r^alpha (default: constant), angular components decay as r_bc/r
+  // Rotating frame: Vphi = -Omega r sin(theta)
   const CFreal Vr_new     = Vr * std::pow(r_ratio, m_velExponent);
   const CFreal Vtheta_new = Vtheta * inv_r_ratio;
-  const CFreal Vphi_new   = Vphi * inv_r_ratio;
+  const CFreal Vphi_new   = m_rotatingFrame ? -m_omegaSun * r * sinTheta
+                                              : Vphi * inv_r_ratio;
 
   // Magnetic field: Br ~ r^-2 (div B = 0), Btheta ~ r^-2
   const CFreal Br_new     = Br * (inv_r_ratio * inv_r_ratio);
