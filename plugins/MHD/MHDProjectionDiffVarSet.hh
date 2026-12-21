@@ -5,6 +5,7 @@
 
 #include "Framework/DiffusiveVarSet.hh"
 #include "MHD/MHDProjectionDiffTerm.hh"
+#include "MHD/MHDProjectionTerm.hh"
 
 //////////////////////////////////////////////////////////////////////////////
 
@@ -127,6 +128,11 @@ public: // classes
    * Get the model
    */
   MHDProjectionDiffTerm& getModel() {return *_model;}
+
+  /**
+   * Get the convective term
+   */
+  MHDProjectionTerm& getConvectiveModel() {return *_cmodel;}
   
   /**
    * Get the diffusive flux
@@ -192,7 +198,10 @@ private:
 
   /// physical model
   Common::SafePtr<MHDProjectionDiffTerm> _model;
-
+  
+  /// physical model
+  Common::SafePtr<MHDProjectionTerm> _cmodel;
+  
 protected:
   
   /// 2./3.

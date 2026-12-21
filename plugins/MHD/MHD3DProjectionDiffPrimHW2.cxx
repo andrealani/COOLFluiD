@@ -60,10 +60,10 @@ void MHD3DProjectionDiffPrimHW2::setGradientVars(const vector<RealVector*>& stat
     states and values are matrices storing multiple states
   */
 
-
-CFreal mu = 1.27;       // Mean molecular weight
-CFreal mH = 1.67e-27;   // Mass hydrogen
-CFreal kB = 1.38e-23;
+  
+const CFreal mu = getConvectiveModel().getMolWeight(); // Mean molecular weight 
+const CFreal mH = 1.67e-27;   // Mass hydrogen
+const CFreal kB = 1.38e-23;
 
 
 //cout << "state size = " << stateSize << endl;
@@ -209,9 +209,9 @@ void MHD3DProjectionDiffPrimHW2::setGradientState(const RealVector& state)
     _gradState[0] = R*state[0]*_gradState[4];
   */
   
-  CFreal mu = 1.27;       // Mean molecular weight
-  CFreal mH = 1.67e-27;   // Mass hydrogen
-  CFreal kB = 1.38e-23;
+  const CFreal mu = getConvectiveModel().getMolWeight(); // Mean molecular weight
+  const CFreal mH = 1.67e-27;   // Mass hydrogen
+  const CFreal kB = 1.38e-23;
   
   // Again, copy over the full state vector:
   _gradState = state;
@@ -269,9 +269,9 @@ RealVector& MHD3DProjectionDiffPrimHW2::getFlux(const RealVector& state,
    
    CFreal qFlux = 0.; // PETER q*n
    CFreal qFlux_me = 0;
-   CFreal mu = 1.27;       // Mean molecular weight
-   CFreal mH = 1.67e-27;   // Mass hydrogen
-   CFreal kB = 1.38e-23;
+   const CFreal mu = getConvectiveModel().getMolWeight(); // Mean molecular weight 
+   const CFreal mH = 1.67e-27;   // Mass hydrogen
+   const CFreal kB = 1.38e-23;
 
    CFreal Bx = state[4]*2.2e-4; // in T
    CFreal By = state[5]*2.2e-4;

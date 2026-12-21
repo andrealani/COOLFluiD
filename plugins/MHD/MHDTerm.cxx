@@ -38,6 +38,7 @@ void MHDTerm::defineConfigOptions(Config::OptionList& options)
    options.addConfigOption< CFreal >("mX","x-component of the magnetic dipole moment.");
    options.addConfigOption< CFreal >("mY","y-component of the magnetic dipole moment.");
    options.addConfigOption< CFreal >("mZ","z-component of the magnetic dipole moment.");
+   options.addConfigOption< CFreal >("molWeight","Molecular weight used in the equation of state.");
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -97,26 +98,29 @@ MHDTerm::MHDTerm(const std::string& name)
 
    _mZ = 0.0;
    setParameter("mZ",&_mZ);
-  
-  _saveRate = 1;
+
+   _molWeight = 1.27; //1.17; 
+   setParameter("molWeight",&_molWeight);
+   
+   _saveRate = 1;
    setParameter("divBErrorFileSaveRate",&_saveRate);
  
-  _potentialBType = "";
+   _potentialBType = "";
    setParameter("potentialBType",&_potentialBType);
  
-  _correctionType = "Hyperbolic";
+   _correctionType = "Hyperbolic";
    setParameter("correctionType",&_correctionType);
-
-  _nameBeginPFSSCoeffFile = "PFSSCoeffFile1";
+   
+   _nameBeginPFSSCoeffFile = "PFSSCoeffFile1";
    setParameter("BeginPFSSCoeffFileName",&_nameBeginPFSSCoeffFile);
-
-  _nameEndPFSSCoeffFile = "PFSSCoeffFile2";
+   
+   _nameEndPFSSCoeffFile = "PFSSCoeffFile2";
    setParameter("EndPFSSCoeffFileName",&_nameEndPFSSCoeffFile);
-
-  _nameOutputFile = "divB";
+   
+   _nameOutputFile = "divB";
    setParameter("divBErrorFileName",&_nameOutputFile);
-
-  _nameAccuracyIncreaserMethod = "";
+   
+   _nameAccuracyIncreaserMethod = "";
    setParameter("accuracyIncreaserMethod",&_nameAccuracyIncreaserMethod);
 }
   

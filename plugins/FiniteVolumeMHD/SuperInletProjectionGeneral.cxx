@@ -1,5 +1,7 @@
 #include "FiniteVolumeMHD/FiniteVolumeMHD.hh"
 #include "FiniteVolumeMHD/SuperInletProjectionGeneral.hh"
+#include "MHD/MHDTerm.hh"
+
 #include "Framework/MethodCommandProvider.hh"
 #include "Framework/MethodCommandProvider.hh"
 #include "Framework/MapGeoToTrsAndIdx.hh"
@@ -9,6 +11,7 @@
 using namespace std;
 using namespace COOLFluiD::Framework;
 using namespace COOLFluiD::Common;
+using namespace COOLFluiD::Physics::MHD;
 
 //////////////////////////////////////////////////////////////////////////////
 
@@ -227,16 +230,19 @@ void SuperInletProjectionGeneral::setGhostState(GeometricEntity *const face)
   const CFreal rhoI_dimless = std::sqrt(xI_dimless*xI_dimless + yI_dimless*yI_dimless);
   const CFreal phiI = std::atan2(yI_dimless,xI_dimless);
 
-
-  CFreal T_Sun = 1.5e6;   
-  CFreal mu_cor = 1.27;  
-  CFreal mH = 1.67e-27; 
-  CFreal Bref = 2.2e-4;
-  CFreal mu0 = 1.2566e-6;
-  CFreal rhoref = 1.67e-13;
-  CFreal kB = 1.38e-23;
-  CFreal pref = 0.03851;
-  CFreal vref = 4.8e5;
+  
+  SafePtr<MHDTerm> model = PhysicalModelStack::getActive()->getImplementor()->
+    getConvectiveTerm().d_castTo<MHDTerm>();
+  
+  const CFreal mu_cor = model->getMolWeight();
+  const CFreal T_Sun = 1.5e6;   
+  const CFreal mH = 1.67e-27; 
+  const CFreal Bref = 2.2e-4;
+  const CFreal mu0 = 1.2566e-6;
+  const CFreal rhoref = 1.67e-13;
+  const CFreal kB = 1.38e-23;
+  const CFreal pref = 0.03851; // AL: what is this? danegrous hardcoding here
+  const CFreal vref = 4.8e5;
 
 
   //===== M A G N E T I C  F I E L D   B O U N D A R Y   C O N D I T I O N ===============

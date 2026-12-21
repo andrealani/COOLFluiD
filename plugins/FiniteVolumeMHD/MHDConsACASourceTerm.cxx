@@ -213,7 +213,7 @@ void MHDConsACASourceTerm::computeSource(Framework::GeometricEntity *const eleme
   CFLog(DEBUG_MIN, "gravity = " << _gravity << ", Manchester = " << _Manchester << ", RadiativeLossTerm = " << _RadiativeLossTerm << "\n");  
   
   // Define all the units and constants inside the code
-  const CFreal mu_cor = 1.27; // Molecular weight in the corona 
+  const CFreal mu_cor = model->getMolWeight(); // Molecular weight in the corona  
   const CFreal mH = 1.6733e-27; // kg
   const CFreal pRef = 0.03851; // taken from pluto (probably), N/m^2
   const CFreal k = 1.3806503e-23; // Boltzmann constant in SI

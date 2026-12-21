@@ -48,9 +48,9 @@ RealVector& MHD3DProjectionDiffVarSet::getFlux(const RealVector& state,
    
    CFreal qFlux = 0.; // PETER q*n
    CFreal qFlux_me = 0;
-   CFreal mu = 1.27;       // Mean molecular weight
-   CFreal mH = 1.67e-27;   // Mass hydrogen
-   CFreal kB = 1.38e-23;
+   const CFreal mu = getConvectiveModel().getMolWeight(); // Mean molecular weight
+   const CFreal mH = 1.67e-27;   // Mass hydrogen
+   const CFreal kB = 1.38e-23;
 
    CFreal Bx = state[4]*2.2e-4; // in T
    CFreal By = state[5]*2.2e-4;

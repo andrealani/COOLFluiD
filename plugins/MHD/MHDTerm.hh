@@ -224,6 +224,14 @@ public:
   }
 
   /**
+   * Get the molecular weight for the equation of state 
+   */
+  CFreal getMolWeight() const
+  {
+    return _molWeight;
+  }
+
+  /**
    * Get the potential magnetic field type to model the coronal
    * magnetic field initially: Dipole or PFSS 
    */
@@ -387,6 +395,9 @@ protected:
 
   /// z-component of the magnetic dipole moment (mZ)
   CFreal _mZ;
+
+  /// molecular weight used in equation of state 
+  CFreal _molWeight; 
     
   /// Storage for choosing when to save the divB error output file
   CFuint _saveRate;

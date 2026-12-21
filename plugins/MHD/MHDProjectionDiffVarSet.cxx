@@ -22,6 +22,7 @@ MHDProjectionDiffVarSet::MHDProjectionDiffVarSet(const std::string& name,
 				       SafePtr<PhysicalModelImpl> model) :
   DiffusiveVarSet(name, model),
   _model(model->getDiffusiveTerm().d_castTo<MHDProjectionDiffTerm>()),
+  _cmodel(model->getConvectiveTerm().d_castTo<MHDProjectionTerm>()),
   _twoThird(2./3.),
   _dynViscCoeff(0.0),
   _thermCondCoeff(0.0),
@@ -36,7 +37,7 @@ MHDProjectionDiffVarSet::MHDProjectionDiffVarSet(const std::string& name,
   _TID(0)
 {
 }
-  
+      
 //////////////////////////////////////////////////////////////////////////////
       
 MHDProjectionDiffVarSet::~MHDProjectionDiffVarSet()

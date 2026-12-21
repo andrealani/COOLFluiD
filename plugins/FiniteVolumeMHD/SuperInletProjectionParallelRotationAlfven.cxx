@@ -3,12 +3,14 @@
 #include "Framework/MethodCommandProvider.hh"
 #include "Framework/MethodCommandProvider.hh"
 #include "Framework/MapGeoToTrsAndIdx.hh"
+#include "MHD/MHDTerm.hh"
 
 //////////////////////////////////////////////////////////////////////////////
 
 using namespace std;
 using namespace COOLFluiD::Framework;
 using namespace COOLFluiD::Common;
+using namespace COOLFluiD::Physics::MHD;
 
 //////////////////////////////////////////////////////////////////////////////
 
@@ -309,14 +311,17 @@ void SuperInletProjectionParallelRotationAlfven::setGhostState(GeometricEntity *
   // Temperature kept constant at 1.5e6 K
   // Pressure at inner boundary:
 
-  CFreal T_Sun = 1.5e6;   // K
-  CFreal mu_cor = 1.27;   // Mean molecular weight
-  CFreal mH = 1.67e-27;   // Mass hydrogen
-  CFreal BRef = 2.2e-4;   // T
-  CFreal mu0 = 1.2566e-6;
-  CFreal rhoRef = 1.67e-13;
-  CFreal kB = 1.38e-23;
-  CFreal PressureBoundary_dimless = _pBC;
+  SafePtr<MHDTerm> model = PhysicalModelStack::getActive()->getImplementor()->
+    getConvectiveTerm().d_castTo<MHDTerm>();
+
+  const CFreal mu_cor = model->getMolWeight();    // Mean molecular weight
+  const CFreal T_Sun = 1.5e6;   // K
+  const CFreal mH = 1.67e-27;   // Mass hydrogen
+  const CFreal BRef = 2.2e-4;   // T
+  const CFreal mu0 = 1.2566e-6;
+  const CFreal rhoRef = 1.67e-13;
+  const CFreal kB = 1.38e-23;
+  const CFreal PressureBoundary_dimless = _pBC;
 
   (*ghostState)[7] = 2.*PressureBoundary_dimless - (*innerState)[7]; //0.79557002079 * 2.*PressureBoundary_dimless - (*innerState)[7];
 

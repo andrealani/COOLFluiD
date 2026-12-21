@@ -62,9 +62,9 @@ states and values are matrices storing multiple states
   */
 
 
-CFreal mu = 1.27;       // Mean molecular weight
-CFreal mH = 1.67e-27;   // Mass hydrogen
-CFreal kB = 1.38e-23;
+const CFreal mu = getConvectiveModel().getMolWeight(); // Mean molecular weight
+const CFreal mH = 1.67e-27;   // Mass hydrogen
+const CFreal kB = 1.38e-23;
 
 
 //cout << "state size = " << stateSize << endl;
@@ -211,9 +211,9 @@ void MHD3DProjectionDiffPrim::setGradientState(const RealVector& state)
   _gradState[0] = R*state[0]*_gradState[4];
   */
 
-CFreal mu = 1.27;       // Mean molecular weight
-CFreal mH = 1.67e-27;   // Mass hydrogen
-CFreal kB = 1.38e-23;
+const CFreal mu = getConvectiveModel().getMolWeight(); // Mean molecular weight
+const CFreal mH = 1.67e-27;   // Mass hydrogen
+const CFreal kB = 1.38e-23;
 
  // Again, copy over the full state vector:
  _gradState = state;

@@ -14,7 +14,6 @@
 using namespace std;
 using namespace COOLFluiD::Framework;
 using namespace COOLFluiD::Common;
-using namespace COOLFluiD::Common;
 using namespace COOLFluiD::Physics::MHD;
 
 //////////////////////////////////////////////////////////////////////////////
