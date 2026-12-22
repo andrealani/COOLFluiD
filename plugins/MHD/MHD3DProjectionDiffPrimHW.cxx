@@ -334,11 +334,11 @@ RealVector& MHD3DProjectionDiffPrimHW::getFlux(const RealVector& state,
    CFreal pth = p_temp*P0;
    CFreal mu0 = 1.2566e-6;
    CFreal pmag = Bnorm*Bnorm / 2. / mu0;
-   pmag = max(pmag,1.e-16); 
+   pmag = max<CFreal>(pmag,1.e-16); 
    CFreal plasmaBeta = pth / pmag;
    //CFreal Q_Betafactor= 1.0+std::tanh(1.0/plasmaBeta/100.0); 
    CFreal fac=1.0; //1.0/20.0;
-   CFreal Q_Strenghfactor=1.0; //+max(std::tanh((Bnorm-1.5e-3)/5.e-4),0.0);
+   CFreal Q_Strenghfactor=1.0; //+max<CFreal>(std::tanh((Bnorm-1.5e-3)/5.e-4),0.0);
    //CFreal Q_Betafactor= 1.0+std::tanh(std::tanh((1.0/plasmaBeta/10.0-1.0)*fac));  
    CFreal Q_Betafactor= 1.0+std::tanh(fac/plasmaBeta/100.0); 
    CFreal qFlux_1 = 0.;
@@ -352,19 +352,19 @@ RealVector& MHD3DProjectionDiffPrimHW::getFlux(const RealVector& state,
    qFlux_2=3.0/2.0*alpha_cond*state[0]*rho0/mu/mH*kB*T0_new*(Vx*normal[XX]+Vy*normal[YY]+Vz*normal[ZZ]);
    if (radius <= 10.0) {
      //qFlux = -commFactor*(qFlux_x*normal[XX] + qFlux_y*normal[YY] + qFlux_z*normal[ZZ]); // q cdot n, this is for old condu 
-     //qFlux=qFlux_1*min(Va/Vnorm,1.0)+qFlux_2*(1.0-min(Va/Vnorm,1.0));
-     //qFlux=qFlux_1*min(Va/Vnorm,1.0)*Q_Betafactor+qFlux_2*(1.0-min(Va/Vnorm,1.0));
-     //qFlux=(qFlux_1*min(Va/Vnorm,1.0)+qFlux_2*(1.0-min(Va/Vnorm,1.0)))*Q_Betafactor
-     qFlux=(qFlux_1*min(Va/Vnorm,1.0)+qFlux_2*(1.0-min(Va/Vnorm,1.0)))*Q_Betafactor*Q_Strenghfactor;
+     //qFlux=qFlux_1*min<CFreal>(Va/Vnorm,1.0)+qFlux_2*(1.0-min<CFreal>(Va/Vnorm,1.0));
+     //qFlux=qFlux_1*min<CFreal>(Va/Vnorm,1.0)*Q_Betafactor+qFlux_2*(1.0-min<CFreal>(Va/Vnorm,1.0));
+     //qFlux=(qFlux_1*min<CFreal>(Va/Vnorm,1.0)+qFlux_2*(1.0-min<CFreal>(Va/Vnorm,1.0)))*Q_Betafactor
+     qFlux=(qFlux_1*min<CFreal>(Va/Vnorm,1.0)+qFlux_2*(1.0-min<CFreal>(Va/Vnorm,1.0)))*Q_Betafactor*Q_Strenghfactor;
      //qFlux = qFlux_1;
    } else {
      //qFlux =3.0/2.0*alpha_cond*state[0]*rho0/mu/mH*kB*T0_new*(Vx*normal[XX]+Vy*normal[YY]+Vz*normal[ZZ]);
-     //qFlux=qFlux_1*min(Va/Vnorm,1.0)+qFlux_2*(1.0-min(Va/Vnorm,1.0));
+     //qFlux=qFlux_1*min<CFreal>(Va/Vnorm,1.0)+qFlux_2*(1.0-min<CFreal>(Va/Vnorm,1.0));
      //qFlux = qFlux*Q_Betafactor;
-     qFlux=(qFlux_1*min(Va/Vnorm,1.0)+qFlux_2*(1.0-min(Va/Vnorm,1.0)))*Q_Betafactor*Q_Strenghfactor;
-     qFlux =qFlux*(1.0-min((radius-10.0)/2.5,1.0))+min((radius-10.0)/2.5,1.0)*qFlux_2;
+     qFlux=(qFlux_1*min<CFreal>(Va/Vnorm,1.0)+qFlux_2*(1.0-min<CFreal>(Va/Vnorm,1.0)))*Q_Betafactor*Q_Strenghfactor;
+     qFlux =qFlux*(1.0-min<CFreal>((radius-10.0)/2.5,1.0))+min<CFreal>((radius-10.0)/2.5,1.0)*qFlux_2;
      //qFlux = qFlux_2;
-     //qFlux=qFlux_1*min(Va/Vnorm,1.0)*Q_Betafactor+qFlux_2*(1.0-min(Va/Vnorm,1.0));
+     //qFlux=qFlux_1*min<CFreal>(Va/Vnorm,1.0)*Q_Betafactor+qFlux_2*(1.0-min<CFreal>(Va/Vnorm,1.0));
    }
    //qFlux = qFlux*Q_Betafactor;
    

@@ -330,7 +330,7 @@ void AUSMFluxMultiFluid<UPDATEVAR>::computeUpdateCoeff()
     const CFuint leftID = face.getState(0)->getLocalID();
     CFreal maxEV = m_updateVarSet->getMaxEigenValue(*m_lData, data.getUnitNormal());
     CFLog(DEBUG_MED, "AUSMFluxMultiFluid::computeUpdateCoeff() => Max left eigenvalue in EqSS " << i << " is " << maxEV << "\n");
-    updateCoeff[leftID*nbEqSS + i] += max(maxEV, 0.)*faceArea;
+    updateCoeff[leftID*nbEqSS + i] += max<CFreal>(maxEV, 0.)*faceArea;
     
     if (!face.getState(1)->isGhost()) {
       // right contribution to update coefficient
@@ -338,7 +338,7 @@ void AUSMFluxMultiFluid<UPDATEVAR>::computeUpdateCoeff()
       m_tempUnitNormal = -1.0*data.getUnitNormal();
       maxEV = m_updateVarSet->getMaxEigenValue(*m_rData,m_tempUnitNormal);
       CFLog(DEBUG_MED, "AUSMFluxMultiFluid::computeUpdateCoeff() => Max right eigenvalue in EqSS " << i << " is " << maxEV << "\n");
-      updateCoeff[rightID*nbEqSS + i] += max(maxEV, 0.)*faceArea;    
+      updateCoeff[rightID*nbEqSS + i] += max<CFreal>(maxEV, 0.)*faceArea;    
     }
   }
 }
@@ -389,7 +389,7 @@ void AUSMFluxMultiFluid<UPDATEVAR>::computeLiouUpdateCoeff()
     //maxEVL = vnL + m_pdata[UPDATEVAR::PTERM::A];
     //const CFreal evPlusL = 0.5*(maxEVL + std::abs(maxEVL));
     
-    //updateCoeff[leftID*nbEqSS + i] += max(evPlusL - evMinL, 0.)*faceArea;
+    //updateCoeff[leftID*nbEqSS + i] += max<CFreal>(evPlusL - evMinL, 0.)*faceArea;
     //vnR = -vnL;
     //maxEVR = vnR + m_pdata[UPDATEVAR::PTERM::A];
     //const CFreal evMinR = 0.5*(maxEVR - std::abs(maxEVR));
@@ -397,7 +397,7 @@ void AUSMFluxMultiFluid<UPDATEVAR>::computeLiouUpdateCoeff()
     //if (!face.getState(1)->isGhost()) {
       // right contribution to update coefficient
       //const CFuint rightID = face.getState(1)->getLocalID();
-      //updateCoeff[rightID*nbEqSS + i] += max(evPlusR - evMinR, 0.)*faceArea;
+      //updateCoeff[rightID*nbEqSS + i] += max<CFreal>(evPlusR - evMinR, 0.)*faceArea;
     //}
   //}
 }
@@ -570,9 +570,9 @@ void AUSMFluxMultiFluid<UPDATEVAR>::computeSoundSpeed1()
     const CFreal aCritL = sqrt( (2.0*gammaMinus1/(gamma+1.0))*hL);
     const CFreal aCritR = sqrt( (2.0*gammaMinus1/(gamma+1.0))*hR);
 
-    const CFreal acL = (aCritL*aCritL)/max(aCritL, this->m_unL[ie]);
-    const CFreal acR = (aCritR*aCritR)/max(aCritR, -this->m_unR[ie]);
-    this->m_a12Vec[ie] = min(acL, acR);		      //Array with the speed of sound of the different species
+    const CFreal acL = (aCritL*aCritL)/max<CFreal>(aCritL, this->m_unL[ie]);
+    const CFreal acR = (aCritR*aCritR)/max<CFreal>(aCritR, -this->m_unR[ie]);
+    this->m_a12Vec[ie] = min<CFreal>(acL, acR);		      //Array with the speed of sound of the different species
     //cout << "AUSMFluxMultiFluid::computeSoundSpeed1() \n";
     //cout << "ie = "<< ie <<"\n";
     //cout << "a12 = " << this->m_a12Vec[ie] <<"\n";
@@ -667,9 +667,9 @@ void AUSMFluxMultiFluid<UPDATEVAR>::computeSoundSpeed4()
     const CFreal c1 = (gamma-1.)/(gamma*m_unR[ie])- (gamma-1.)/(gamma*m_unL[ie]);
     const CFreal c2 = (gamma+1.)/(gamma*m_unL[ie])- (gamma+1.)/(gamma*m_unR[ie]);
     const CFreal as = sqrt(2.*Hnormal*std::abs(c1)/std::abs(c2));
-    this->m_a12Vec[ie] = ((m_unL[ie] + m_unR[ie]) < 0.0) ? as*as/max(std::abs(m_unR[ie]),as) :
-      as*as/max(std::abs(m_unL[ie]),as);
-    // this->m_a12Vec = min(as*as/max(std::abs(m_unR),as), as*as/max(std::abs(m_unL),as));
+    this->m_a12Vec[ie] = ((m_unL[ie] + m_unR[ie]) < 0.0) ? as*as/max<CFreal>(std::abs(m_unR[ie]),as) :
+      as*as/max<CFreal>(std::abs(m_unL[ie]),as);
+    // this->m_a12Vec = min<CFreal>(as*as/max<CFreal>(std::abs(m_unR),as), as*as/max<CFreal>(std::abs(m_unL),as));
   }
 }
 
@@ -729,9 +729,9 @@ void AUSMFluxMultiFluid<UPDATEVAR>::computeSoundSpeed5()
     const CFreal hRR = rData[firstTemperature + 4*ie + 3];
     const CFreal aCritLL2 = 2.0*gBarMinus1L/(2.*gBarL + gBarMinus1L)*hLL;
     const CFreal aCritRR2 = 2.0*gBarMinus1R/(2.*gBarR + gBarMinus1R)*hRR;
-    const CFreal acLL = aCritLL2/max(sqrt(aCritLL2), this->m_unL[ie]);
-    const CFreal acRR = aCritRR2/max(sqrt(aCritRR2), -this->m_unR[ie]);
-    this->m_a12Vec[ie] = min(acLL, acRR);
+    const CFreal acLL = aCritLL2/max<CFreal>(sqrt(aCritLL2), this->m_unL[ie]);
+    const CFreal acRR = aCritRR2/max<CFreal>(sqrt(aCritRR2), -this->m_unR[ie]);
+    this->m_a12Vec[ie] = min<CFreal>(acLL, acRR);
   }
 }
       

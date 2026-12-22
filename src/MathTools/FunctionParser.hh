@@ -38,19 +38,19 @@ class MathTools_API FunctionParser_cld: public FunctionParserBase<std::complex<l
 /// New functions to be added to the default ones 
 
 /// radius in 2D
-static double Radius2D(const double* x)
+static CFreal Radius2D(const CFreal* x)
 {
   return std::sqrt(x[0]*x[0] + x[1]*x[1]);
 } 
 
 /// radius in 3D
-static double Radius3D(const double* x)
+static CFreal Radius3D(const CFreal* x)
 {
   return std::sqrt(x[0]*x[0] + x[1]*x[1] + x[2]*x[2]);
 }
 
 /// Random function with positive numbers from [0,1]
-static double Rand(const double*)
+static CFreal Rand(const CFreal*)
 {
     return drand48();
 } 
@@ -64,10 +64,10 @@ static double Rand(const double*)
 
 // @author Andrea Lani
 
-class MathTools_API FunctionParser: public FunctionParserBase<double> {
+class MathTools_API FunctionParser: public FunctionParserBase<CFreal> {
 public:
   /// default constructor
-  FunctionParser() : FunctionParserBase<double>()
+  FunctionParser() : FunctionParserBase<CFreal>()
   {
     AddConstant("pi", 3.14159265358979323846);
     AddConstant("e", 2.71828182845904523536);

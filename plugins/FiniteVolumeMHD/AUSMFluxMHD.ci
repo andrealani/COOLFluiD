@@ -169,7 +169,7 @@ void AUSMFluxMHD<UPDATEVAR>::computeUpdateCoeff()
     const CFuint leftID = face.getState(0)->getLocalID();
     CFreal maxEV = m_updateVarSet->getMaxEigenValue(*m_lData, data.getUnitNormal());
     CFLog(DEBUG_MED, "AUSMFluxMHD::computeUpdateCoeff() => Max left eigenvalue in EqSS " << i << " is " << maxEV << "\n");
-    updateCoeff[leftID*nbEqSS + i] += max(maxEV, 0.)*faceArea;
+    updateCoeff[leftID*nbEqSS + i] += max<CFreal>(maxEV, 0.)*faceArea;
     
     if (!face.getState(1)->isGhost()) {
       // right contribution to update coefficient
@@ -177,7 +177,7 @@ void AUSMFluxMHD<UPDATEVAR>::computeUpdateCoeff()
       m_tempUnitNormal = -1.0*data.getUnitNormal();
       maxEV = m_updateVarSet->getMaxEigenValue(*m_rData,m_tempUnitNormal);
       CFLog(DEBUG_MED, "AUSMFluxMHD::computeUpdateCoeff() => Max right eigenvalue in EqSS " << i << " is " << maxEV << "\n");
-      updateCoeff[rightID*nbEqSS + i] += max(maxEV, 0.)*faceArea;    
+      updateCoeff[rightID*nbEqSS + i] += max<CFreal>(maxEV, 0.)*faceArea;    
     }
   }
 }
@@ -268,8 +268,8 @@ void AUSMFluxMHD<UPDATEVAR>::computeSoundSpeed1()
   const CFreal aCritL = sqrt( (2.0*gammaMinus1L/(gammaL + 1.0))*hL);
   const CFreal aCritR = sqrt( (2.0*gammaMinus1R/(gammaR + 1.0))*hR);
 
-  const CFreal acL = (aCritL*aCritL)/max(aCritL, this->m_unL);
-  const CFreal acR = (aCritR*aCritR)/max(aCritR, -this->m_unR);
+  const CFreal acL = (aCritL*aCritL)/max<CFreal>(aCritL, this->m_unL);
+  const CFreal acR = (aCritR*aCritR)/max<CFreal>(aCritR, -this->m_unR);
   this->m_a12      = std::min(acL, acR);
 }
 

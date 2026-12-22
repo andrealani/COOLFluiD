@@ -110,8 +110,8 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
   _leftFlux  = _upVar->getFlux()(ldata, unitNormal);
   _rightFlux = _upVar->getFlux()(rdata, unitNormal);
   
-  const CFreal lambdaM = min(0., min(uAvg - aAvg, uL - aL));
-  const CFreal lambdaP = max(0., max(uAvg + aAvg, uR + aR));
+  const CFreal lambdaM = min<CFreal>(0., min<CFreal>(uAvg - aAvg, uL - aL));
+  const CFreal lambdaP = max<CFreal>(0., max<CFreal>(uAvg + aAvg, uR + aR));
   const CFreal ovLambdaDiff = 1./(lambdaP - lambdaM);
   
   // HLLE flux function
@@ -128,7 +128,7 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
     CFreal maxEV = _upVar->getMaxEigenValue(pdata[0], unitNormal);
     
     const CFuint leftID = face.getState(0)->getLocalID();
-    updateCoeff[leftID] += max(maxEV, 0.)*faceArea;
+    updateCoeff[leftID] += max<CFreal>(maxEV, 0.)*faceArea;
     
     if (!face.getState(1)->isGhost()) {
       // right contribution to update coefficient
@@ -137,7 +137,7 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
       maxEV = _upVar->getMaxEigenValue(pdata[1],_tempUnitNormal);
       
       const CFuint rightID = face.getState(1)->getLocalID();
-      updateCoeff[rightID] += max(maxEV, 0.)*faceArea;
+      updateCoeff[rightID] += max<CFreal>(maxEV, 0.)*faceArea;
     }
   }
   
@@ -151,8 +151,8 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
     
 //     // left contribution to update coefficient
 //     const CFuint leftID = face.getState(0)->getLocalID();
-//     const CFreal lambdaMaxL = max(0., uL + aL); //max(0., max(uAvg + aAvg, uL + aL));
-//     const CFreal lambdaMinL = min(0., uL - aL); //lambdaM;
+//     const CFreal lambdaMaxL = max<CFreal>(0., uL + aL); //max<CFreal>(0., max<CFreal>(uAvg + aAvg, uL + aL));
+//     const CFreal lambdaMinL = min<CFreal>(0., uL - aL); //lambdaM;
 //     updateCoeff[leftID] += lambdaMaxL*lambdaMaxL/(lambdaMaxL - lambdaMinL)*faceArea;
     
 //     if (!face.getState(1)->isGhost()) {
@@ -163,10 +163,10 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
 //       for (CFuint i = 1; i < dim; ++i) {
 //   	uR1 += rdata[UPDATEVAR::PTERM::VX+i]*_tempUnitNormal[i];
 //       }
-//       const CFreal lambdaMaxR = max(0., uR1 + aR);
-//       const CFreal lambdaMinR = min(0., uR1 - aR);
-//       // const CFreal lambdaMaxR = max(0., max(uAvg + aAvg, uR1 + aR));
-//       // const CFreal lambdaMinR = min(0., min(uAvg - aAvg, uR1 - aR));
+//       const CFreal lambdaMaxR = max<CFreal>(0., uR1 + aR);
+//       const CFreal lambdaMinR = min<CFreal>(0., uR1 - aR);
+//       // const CFreal lambdaMaxR = max<CFreal>(0., max<CFreal>(uAvg + aAvg, uR1 + aR));
+//       // const CFreal lambdaMinR = min<CFreal>(0., min<CFreal>(uAvg - aAvg, uR1 - aR));
 //       updateCoeff[face.getState(1)->getLocalID()] += lambdaMaxR*lambdaMaxR/(lambdaMaxR - lambdaMinR)*faceArea;
 //     }
 //   }
@@ -182,7 +182,7 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
 //     // left contribution to update coefficient
 //     CFreal maxEV = _upVar->getMaxEigenValue(ldata, unitNormal);
 //     const CFuint leftID = face.getState(0)->getLocalID();
-//     updateCoeff[leftID] += max(maxEV, 0.)*faceArea;
+//     updateCoeff[leftID] += max<CFreal>(maxEV, 0.)*faceArea;
     
 //     if (!face.getState(1)->isGhost()) {
 //       // right contribution to update coefficient
@@ -191,7 +191,7 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
 //       maxEV = _upVar->getMaxEigenValue(rdata,_tempUnitNormal);
       
 //       const CFuint rightID = face.getState(1)->getLocalID();
-//       updateCoeff[rightID] += max(maxEV, 0.)*faceArea;
+//       updateCoeff[rightID] += max<CFreal>(maxEV, 0.)*faceArea;
 //     }
 //   }
   
@@ -204,7 +204,7 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
   
 //       // left contribution to update coefficient
 //       const CFuint leftID = face.getState(0)->getLocalID();
-//       updateCoeff[leftID] += max(0.0, max(uAvg + aAvg, uL+aL))*faceArea;
+//       updateCoeff[leftID] += max<CFreal>(0.0, max<CFreal>(uAvg + aAvg, uL+aL))*faceArea;
   
 //       if (!face.getState(1)->isGhost()) {
 //         // right contribution to update coefficient
@@ -215,7 +215,7 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
 // 	  uR1 += rdata[UPDATEVAR::PTERM::VX+i]*_tempUnitNormal[i];
 //         }
 	
-//         updateCoeff[face.getState(1)->getLocalID()] += max(0.0, max(uAvg + aAvg, uR1+aR))*faceArea;
+//         updateCoeff[face.getState(1)->getLocalID()] += max<CFreal>(0.0, max<CFreal>(uAvg + aAvg, uR1+aR))*faceArea;
 //       }
 //     }
 
@@ -253,7 +253,7 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
     
 //     // left contribution to update coefficient
 //     const CFuint leftID = face.getState(0)->getLocalID();
-//     const CFreal lambdaMaxL = max(0., max(uAvg + aAvg, uL + aL));
+//     const CFreal lambdaMaxL = max<CFreal>(0., max<CFreal>(uAvg + aAvg, uL + aL));
 //     const CFreal lambdaMinL = lambdaM;
 //     //updateCoeff[leftID] += lambdaMaxL*lambdaMaxL/(lambdaMaxL - lambdaMinL)*faceArea;
 //     updateCoeff[leftID] += (lambdaMaxL*(uAvg + aAvg) - 2.*lambdaMinL*lambdaMaxL + lambdaMinL*(uAvg + aAvg))/
@@ -268,8 +268,8 @@ void HLLEFlux<UPDATEVAR>::compute(RealVector& result)
 //   	uR1 += rdata[UPDATEVAR::PTERM::VX+i]*_tempUnitNormal[i];
 //       }
       
-//       const CFreal lambdaMaxR = max(0., max(uAvg + aAvg, uR1 + aR));
-//       const CFreal lambdaMinR = min(0., min(uAvg - aAvg, uR1 - aR));
+//       const CFreal lambdaMaxR = max<CFreal>(0., max<CFreal>(uAvg + aAvg, uR1 + aR));
+//       const CFreal lambdaMinR = min<CFreal>(0., min<CFreal>(uAvg - aAvg, uR1 - aR));
 //       updateCoeff[face.getState(1)->getLocalID()] += 
 // 	(lambdaMaxR*(uAvg + aAvg) - 2.*lambdaMinR*lambdaMaxR + lambdaMinR*(uAvg + aAvg))/(lambdaMaxR - lambdaMinR)*faceArea;
 //     }

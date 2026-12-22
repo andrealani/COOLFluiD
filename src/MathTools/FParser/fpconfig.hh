@@ -25,7 +25,16 @@
    and the resulting binary needlessly larger if they are not used in the
    program.)
 */
-//#define FP_SUPPORT_FLOAT_TYPE
+
+// the folliwing allows for compiling in single precision
+#ifdef CF_HAVE_CONFIG_H
+#  include "coolfluid_config.h"
+#endif
+
+#ifdef CF_PRECISION_SINGLE
+#define FP_SUPPORT_FLOAT_TYPE
+#define FP_DISABLE_DOUBLE_TYPE
+#endif
 //#define FP_SUPPORT_LONG_DOUBLE_TYPE
 //#define FP_SUPPORT_LONG_INT_TYPE
 //#define FP_SUPPORT_MPFR_FLOAT_TYPE
@@ -47,7 +56,6 @@
    resulting binary smaller.)
  */
 //#define FP_DISABLE_DOUBLE_TYPE
-
 /* Uncomment this line or define it in your compiler settings to make the
    parser use C++11 math functions. (Note that these may not be supported
    by all compilers.)

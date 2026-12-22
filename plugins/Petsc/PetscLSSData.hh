@@ -240,6 +240,14 @@ public:
   }
 
   /**
+   * Gets the number of overlap layers for PCASM
+   */
+  CFuint getASMOverlap() const
+  {
+    return _asmOverlap;
+  }
+  
+  /**
    * Get the info if user wants to use different matrix for preconditioner
    */
   bool getDifferentPreconditionerMatrix()
@@ -289,6 +297,9 @@ private:
 
   /// Number of levels of fill for the ILU preconditioner
   CFuint _ilulevels;
+  
+  /// Number of levels overlap layers fo PCASM
+  CFuint _asmOverlap;
   
   /// KSP convergence show rate
   CFuint _kspConvergenceShowRate;

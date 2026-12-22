@@ -242,7 +242,7 @@ void PhysicalityCFLUpdateSol::execute()
                     PE::GetPE().GetCommunicator(nsp));
     }
 #endif
-    const CFreal nOwners = std::max(info[0], 1.);
+    const CFreal nOwners = std::max<CFreal>(info[0], 1.);
     CFLog(INFO, "PhysicalityCFLUpdateSol: binding state at (");
     for (CFuint d = 0; d < dim; ++d) { CFLog(INFO, info[6+d]/nOwners << (d+1 < dim ? ", " : ")")); }
     CFLog(INFO, ", full step would take rho " << info[1]/nOwners << " -> " << info[2]/nOwners
@@ -283,7 +283,7 @@ void PhysicalityCFLUpdateSol::execute()
           << ", CFL held at " << cflValue << "\n");
   }
   else if (m_cflMax > 0. && cflValue < m_cflMax) {
-    const CFreal newCFL = std::min(cflValue*m_cflGrowth, m_cflMax);
+    const CFreal newCFL = std::min<CFreal>(cflValue*m_cflGrowth, m_cflMax);
     getMethodData().setNextCFL(newCFL);
     CFLog(VERBOSE, "PhysicalityCFLUpdateSol: omega = 1, CFL " << cflValue
           << " -> " << newCFL << "\n");
@@ -348,7 +348,7 @@ CFreal PhysicalityCFLUpdateSol::computeStateOmega(const State& state, const CFre
     if (!std::isfinite(change)) { return 0.; }
     const CFreal allowed = m_boundedEtaMax*std::abs(state[iEq]);
     if (change > allowed) {
-      omegaTrial = std::min(omegaTrial, (allowed > 0.) ? allowed/change : 0.);
+      omegaTrial = std::min<CFreal>(omegaTrial, (allowed > 0.) ? allowed/change : 0.);
     }
   }
 
@@ -370,7 +370,7 @@ CFreal PhysicalityCFLUpdateSol::computeStateOmega(const State& state, const CFre
   setTrialState(state, dU, omegaTrial);
   computeRhoP(*m_trial, rho, p);
   if (isAdmissible(rho, p, rhoFloor, pFloor)) {
-    return std::min(omegaTrial, omegaLinear);
+    return std::min<CFreal>(omegaTrial, omegaLinear);
   }
 
   // The admissible set along the segment is an interval starting at the
@@ -384,7 +384,7 @@ CFreal PhysicalityCFLUpdateSol::computeStateOmega(const State& state, const CFre
     if (isAdmissible(rho, p, rhoFloor, pFloor)) { lo = mid; }
     else                                        { hi = mid; }
   }
-  return std::min(lo, omegaLinear);
+  return std::min<CFreal>(lo, omegaLinear);
 }
 
 //////////////////////////////////////////////////////////////////////////////

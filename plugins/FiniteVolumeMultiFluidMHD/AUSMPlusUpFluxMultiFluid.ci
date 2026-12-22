@@ -116,7 +116,7 @@ void AUSMPlusUpFluxMultiFluid<UPDATEVAR>::computeMassFlux()
     const CFreal mBarSq = 0.5*(mL*mL + mR*mR);
       
     const CFreal mInf = correctMachInf(this->m_machInf[ie]);
-    const CFreal mZero = sqrt(min(1.0, max(mBarSq,  mInf*mInf)));
+    const CFreal mZero = sqrt(min<CFreal>(1.0, max(mBarSq,  mInf*mInf)));
     cf_assert(mZero <= 1.0);
 
     m_fa = mZero * (2.0-mZero);

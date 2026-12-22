@@ -172,7 +172,7 @@ void StdUpdateSolPP2::execute()
       //CFreal min_decimalhour=(int(time_hours*100.0)-int(time_hours)*100)*0.6;  
 	  //if ((cur_state.isParUpdatable() && std::abs(min_decimalhour)<7.0) || (SubSystemStatusStack::getActive()->getNbIter()<2))  
 	  {
-		  Bmagmax = max(std::sqrt(cur_state[4] * cur_state[4] + cur_state[5] * cur_state[5] + cur_state[6] * cur_state[6]),Bmagmax);
+		  Bmagmax = max<CFreal>(std::sqrt(cur_state[4] * cur_state[4] + cur_state[5] * cur_state[5] + cur_state[6] * cur_state[6]),Bmagmax);
 	  }
   }   
   
@@ -300,7 +300,7 @@ void StdUpdateSolPP2::execute()
 		  */
 		 
 		  //if (r < 1.01){
-			  //cur_state[0] = max(_rhoBC*std::pow(1.0 / r, 5), _rhoBC*std::pow(1.0 / 22.0, 5));
+			  //cur_state[0] = max<CFreal>(_rhoBC*std::pow(1.0 / r, 5), _rhoBC*std::pow(1.0 / 22.0, 5));
 		//	  cur_state[7] -= m_alpha[7] * dU(iState, 7, nbEqs);
 		 // }
 		   
@@ -333,7 +333,7 @@ void StdUpdateSolPP2::execute()
 		  /*
 		  if (r < 2.0){
 			  CFreal vr = x / r*cur_state[1] + y / r*cur_state[2] + z / r*cur_state[3];
-			  if (vr < -0.3*std::sqrt(-2.0*g*(1.25 - min(r, 1.25)))){
+			  if (vr < -0.3*std::sqrt(-2.0*g*(1.25 - min<CFreal>(r, 1.25)))){
 				  cur_state[1] -= m_alpha[1] * dU(iState, 1, nbEqs);
 				  cur_state[2] -= m_alpha[2] * dU(iState, 2, nbEqs);
 				  cur_state[3] -= m_alpha[3] * dU(iState, 3, nbEqs);
@@ -347,16 +347,16 @@ void StdUpdateSolPP2::execute()
 	        CFreal C_sound=std::sqrt(1.667*p_temp*pref/(rho_temp*rhoref));
 			//rho_temp=cur_state[0];
 			//vA = Bmag*Bref / pow((rho_temp * rhoref * mu0), 0.5);
-			//C_sound=max(C_sound,vA); 
+			//C_sound=max<CFreal>(C_sound,vA); 
 			CFreal r_fac = 1.0;
 			
 			dist = 0.3 + std::tanh((r - 1.0)*8.68*r_fac);
-	        dist=min(dist,1.0);
+	        dist=min<CFreal>(dist,1.0);
 	        smooth_factor = (C_sound/V_local)*dist; ///2.d0	
-            smooth_factor=min(smooth_factor,1.0); 
+            smooth_factor=min<CFreal>(smooth_factor,1.0); 
 			
 	        //smooth_factor = C_sound/V_local/2.0;
-            //smooth_factor=min(smooth_factor,1.0);
+            //smooth_factor=min<CFreal>(smooth_factor,1.0);
 	        cur_state[1]=cur_state[1]*smooth_factor;
 	        cur_state[2]=cur_state[2]*smooth_factor;
 	        cur_state[3]=cur_state[3]*smooth_factor;
@@ -368,22 +368,22 @@ void StdUpdateSolPP2::execute()
 			  CFreal C_sound = std::sqrt(1.667*p_temp*pref / (rho_temp*rhoref));
 			  //rho_temp=cur_state[0];
 			  //vA = Bmag*Bref / pow((rho_temp * rhoref * mu0), 0.5);
-			  //C_sound=max(C_sound,vA); 
+			  //C_sound=max<CFreal>(C_sound,vA); 
 			  CFreal r_fac = 1.0;
 
 			  dist = 0.3 + std::tanh((r - 1.0)*8.68*r_fac);
-			  dist = min(dist, 1.0);
+			  dist = min<CFreal>(dist, 1.0);
 			  smooth_factor = (C_sound / V_local)*dist; ///2.d0	
-			  smooth_factor = min(smooth_factor, 1.0);
+			  smooth_factor = min<CFreal>(smooth_factor, 1.0);
 
 			  //smooth_factor = C_sound/V_local/2.0;
-			  //smooth_factor=min(smooth_factor,1.0);
+			  //smooth_factor=min<CFreal>(smooth_factor,1.0);
 			  cur_state[1] = cur_state[1] * smooth_factor;
 			  cur_state[2] = cur_state[2] * smooth_factor;
 			  cur_state[3] = cur_state[3] * smooth_factor;
 
 			//  CFreal vr = x/r*cur_state[1] + y/r*cur_state[2] + z/r*cur_state[3];
-			 // CFreal VrRain = -0.3*std::sqrt(-2.0*g*(1.1 - min(r, 1.1)));
+			 // CFreal VrRain = -0.3*std::sqrt(-2.0*g*(1.1 - min<CFreal>(r, 1.1)));
 			 // if (vr < VrRain){
 			//	  smooth_factor = VrRain / vr;
 			//	  cur_state[1] = cur_state[1] * smooth_factor;

@@ -93,8 +93,8 @@ void HLLETanakaFlux<UPDATEVAR>::compute(RealVector& result)
   this->_leftFlux  = this->_upVar->computeTanakaFluxPowell99Formulation(ldata, unitNormal);
   this->_rightFlux = this->_upVar->computeTanakaFluxPowell99Formulation(rdata, unitNormal);
   
-  const CFreal lambdaM = min(0., min(uAvg - aAvg, uL - aL));
-  const CFreal lambdaP = max(0., max(uAvg + aAvg, uR + aR));
+  const CFreal lambdaM = min<CFreal>(0., min<CFreal>(uAvg - aAvg, uL - aL));
+  const CFreal lambdaP = max<CFreal>(0., max<CFreal>(uAvg + aAvg, uR + aR));
   const CFreal ovLambdaDiff = 1./(lambdaP - lambdaM);
   
   // HLLE flux function
@@ -111,7 +111,7 @@ void HLLETanakaFlux<UPDATEVAR>::compute(RealVector& result)
     CFreal maxEV = this->_upVar->getMaxEigenValue(pdata[0], unitNormal);
     
     const CFuint leftID = face.getState(0)->getLocalID();
-    updateCoeff[leftID] += max(maxEV, 0.)*faceArea;
+    updateCoeff[leftID] += max<CFreal>(maxEV, 0.)*faceArea;
     
     if (!face.getState(1)->isGhost()) {
       // right contribution to update coefficient
@@ -120,7 +120,7 @@ void HLLETanakaFlux<UPDATEVAR>::compute(RealVector& result)
       maxEV = this->_upVar->getMaxEigenValue(pdata[1],this->_tempUnitNormal);
       
       const CFuint rightID = face.getState(1)->getLocalID();
-      updateCoeff[rightID] += max(maxEV, 0.)*faceArea;
+      updateCoeff[rightID] += max<CFreal>(maxEV, 0.)*faceArea;
     }
   }
 }

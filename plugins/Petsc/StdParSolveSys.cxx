@@ -143,7 +143,7 @@ stopTimer.start();
   CHKERRCONTINUE(ierr);
 
 #if PETSC_VERSION_MINOR >= 7
-  if (getMethodData().getPCType()==PCBJACOBI && getMethodData().useGPU()) {
+ if (std::strcmp(getMethodData().getPCType(), PCBJACOBI) == 0 && getMethodData().useGPU()) {
     PetscInt its,nlocal,first;
     KSP* subksp;
     PC   subpc;  

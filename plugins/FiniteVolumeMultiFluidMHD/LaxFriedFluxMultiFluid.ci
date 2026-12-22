@@ -236,8 +236,8 @@ void LaxFriedFluxMultiFluid<UPDATEVAR>::compute(RealVector& result)
       un_RIGHT += w_RIGHT * nz;
     }
     
-    const CFreal a_LEFT  = max(std::abs(un_LEFT +s_LEFT ),std::abs(un_LEFT -s_LEFT )); 
-    const CFreal a_RIGHT = max(std::abs(un_RIGHT+s_RIGHT),std::abs(un_RIGHT-s_RIGHT)); 
+    const CFreal a_LEFT  = max<CFreal>(std::abs(un_LEFT +s_LEFT ),std::abs(un_LEFT -s_LEFT )); 
+    const CFreal a_RIGHT = max<CFreal>(std::abs(un_RIGHT+s_RIGHT),std::abs(un_RIGHT-s_RIGHT)); 
     a[i] = max(a_LEFT,a_RIGHT);
   }
 
@@ -315,7 +315,7 @@ void LaxFriedFluxMultiFluid<UPDATEVAR>::computeUpdateCoeff()
     const CFuint leftID = face.getState(0)->getLocalID();
     CFreal maxEV = m_updateVarSet->getMaxEigenValue(*m_lData, data.getUnitNormal());
     CFLog(DEBUG_MED, "AUSMFluxMultiFluid::computeUpdateCoeff() => Max left eigenvalue in EqSS " << i << " is " << maxEV << "\n");
-    updateCoeff[leftID*nbEqSS + i] += max(maxEV, 0.)*faceArea;
+    updateCoeff[leftID*nbEqSS + i] += max<CFreal>(maxEV, 0.)*faceArea;
     
     if (!face.getState(1)->isGhost()) {
       // right contribution to update coefficient
@@ -323,7 +323,7 @@ void LaxFriedFluxMultiFluid<UPDATEVAR>::computeUpdateCoeff()
       m_tempUnitNormal = -1.0*data.getUnitNormal();
       maxEV = m_updateVarSet->getMaxEigenValue(*m_rData,m_tempUnitNormal);
       CFLog(DEBUG_MED, "AUSMFluxMultiFluid::computeUpdateCoeff() => Max right eigenvalue in EqSS " << i << " is " << maxEV << "\n");
-      updateCoeff[rightID*nbEqSS + i] += max(maxEV, 0.)*faceArea;    
+      updateCoeff[rightID*nbEqSS + i] += max<CFreal>(maxEV, 0.)*faceArea;    
     }
   }
 }

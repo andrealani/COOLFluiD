@@ -359,7 +359,7 @@ void StegerWarmingMaxwellProjection2D<UPDATEVAR>::computeUpdateCoeff()
     // left contribution to update coefficient
     const CFuint leftID = face.getState(0)->getLocalID();
     CFreal maxEV = m_updateVarSet->getMaxEigenValue(*m_lData, data.getUnitNormal());
-    updateCoeff[leftID*nbEqSS + i] += max(maxEV, 0.)*faceArea;
+    updateCoeff[leftID*nbEqSS + i] += max<CFreal>(maxEV, 0.)*faceArea;
 //     cout << "StegerWarmingMaxwellProjection2D::computeUpdateCoeff=>updateCoeff[leftID*nbEqSS + i]" << updateCoeff[leftID*nbEqSS + i]<<"\n";
         
     if (!face.getState(1)->isGhost()) {
@@ -368,7 +368,7 @@ void StegerWarmingMaxwellProjection2D<UPDATEVAR>::computeUpdateCoeff()
       m_tempUnitNormal = -1.0*data.getUnitNormal();
       maxEV = m_updateVarSet->getMaxEigenValue(*m_rData,m_tempUnitNormal);
     
-      updateCoeff[rightID*nbEqSS + i] += max(maxEV, 0.)*faceArea;
+      updateCoeff[rightID*nbEqSS + i] += max<CFreal>(maxEV, 0.)*faceArea;
 //       cout << "StegerWarmingMaxwellProjection2D::computeUpdateCoeff=>updateCoeff[rightID*nbEqSS + i]" << updateCoeff[rightID*nbEqSS + i]<<"\n";
      
       

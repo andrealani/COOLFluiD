@@ -29,7 +29,7 @@ namespace COOLFluiD {
 /**
  * Monitor PETSc solver convergence
  */
-int monitorPetscConvergence(KSP ksp, CFint it, CFdouble rnorm, void *ctx)
+int monitorPetscConvergence(KSP ksp, CFint it, CFreal rnorm, void *ctx)
 {
   CFout << "PETSc Iter: " << it << " Norm: " << rnorm << "\n";
   return 0;
@@ -110,6 +110,14 @@ void BaseSetup::setKSP()
   // set the pointer to the preconditioner
   ierr = KSPGetPC(ksp, &pc);
   CHKERRCONTINUE(ierr);
+
+  // set the number of overlap layers
+  if (std::strcmp(getMethodData().getPCType(), PCASM) == 0) {
+    const CFuint nbOverlapASM = getMethodData().getASMOverlap();
+    CFLog(INFO, "BaseSetup::setKSP() => PCASM overlap = " << nbOverlapASM << "\n");
+    ierr = PCASMSetOverlap(pc, static_cast<PetscInt>(nbOverlapASM));
+    CHKERRCONTINUE(ierr);
+  }
   
   // set the type of preconditioner
   ierr = PCSetType(pc, getMethodData().getPCType());

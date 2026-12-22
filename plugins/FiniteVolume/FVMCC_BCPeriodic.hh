@@ -306,13 +306,13 @@ protected: //data
   std::vector<int> _recvcounts;
   std::vector<int> _recvdispls;
   std::vector<int> _senddispls;
-  std::vector<double> _recvbuf;
-  std::vector<double> _sendbuf;
+  std::vector<CFreal> _recvbuf;
+  std::vector<CFreal> _sendbuf;
 
-  std::vector<double> _recvbufLimiter;
-  std::vector<double> _sendbufLimiter;
-  std::vector<std::vector<double> > _recvbufGrad;
-  std::vector<std::vector<double> > _sendbufGrad;
+  std::vector<CFreal> _recvbufLimiter;
+  std::vector<CFreal> _sendbufLimiter;
+  std::vector<std::vector<CFreal> > _recvbufGrad;
+  std::vector<std::vector<CFreal> > _sendbufGrad;
     
   CFuint _LastDisplacement;
   

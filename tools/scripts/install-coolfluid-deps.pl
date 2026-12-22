@@ -53,6 +53,7 @@ my $opt_install_dir   = "$home/local/coolfluid_deps/$arch";
 #my $opt_install_dir   = "$home/COOLFluiD_DEPS";
 my $opt_install_mpi_dir = "";
 my $opt_petsc_dir = "";
+my $opt_single_precision = "0";
 my $opt_blaslapack_dir = "";
 my $opt_parmetis_dir = "";
 my $opt_cuda_bin  = "";
@@ -197,6 +198,7 @@ sub parse_commandline() # Parse command line
         'cray'                  => \$opt_cray,
         'ibmgnu'                => \$opt_ibmgnu,
 	'blaslapack-dir=s'      => \$opt_blaslapack_dir,
+        'single-precision=s'    => \$opt_single_precision, 
     );
 
     # show help if required
@@ -1305,7 +1307,11 @@ sub install_petsc ()
     if ($opt_int64 eq 1) {
        $use_int64 = "--with-64-bit-indices";
     } 
-   
+  
+    my $fprecision = "--with-precision=double"; 
+    if ($opt_single_precision eq "1") {
+      $fprecision = "--with-precision=single";
+    }   
     my $wviennacl = "";
     my $cuda_support = "";
     if ($opt_cuda_dir) {
@@ -1433,15 +1439,15 @@ sub install_petsc ()
     } 
 
    if ($wdebug eq "--with-debugging=0") { 
-    run_command_or_die("./configure --prefix=$install_dir $wdebug $use_int64 FFLAGS=$FFLAGS F90FLAGS=$F90FLAGS CFLAGS=$CFLAGS CXXFLAGS=$CXXFLAGS CXXOPTFLAGS=$CXXOPTFLAGS COPTFLAGS=$COPTFLAGS FOPTFLAGS=$FOPTFLAGS --with-mpi-dir=$opt_mpi_dir $wblaslib --with-fortran=$fcflag $link_libraries $wviennacl $cuda_support --PETSC_ARCH=$petsc_arch");
+    run_command_or_die("./configure --prefix=$install_dir $wdebug $use_int64 FFLAGS=$FFLAGS F90FLAGS=$F90FLAGS CFLAGS=$CFLAGS CXXFLAGS=$CXXFLAGS CXXOPTFLAGS=$CXXOPTFLAGS COPTFLAGS=$COPTFLAGS FOPTFLAGS=$FOPTFLAGS --with-mpi-dir=$opt_mpi_dir $wblaslib --with-fortran=$fcflag $link_libraries $wviennacl $cuda_support --PETSC_ARCH=$petsc_arch $fprecision");
    }
    else {
-     run_command_or_die("./configure --prefix=$install_dir $wdebug $use_int64 --with-mpi-dir=$opt_mpi_dir $wblaslib --with-fortran=$fcflag $link_libraries $cuda_support --PETSC_ARCH=$petsc_arch");
+     run_command_or_die("./configure --prefix=$install_dir $wdebug $use_int64 --with-mpi-dir=$opt_mpi_dir $wblaslib --with-fortran=$fcflag $link_libraries $cuda_support --PETSC_ARCH=$petsc_arch $fprecision");
    }
    run_command_or_die("make");
   }
   else {
-   run_command_or_die("./configure --prefix=$install_dir $wdebug $use_int64 COPTFLAGS='-O3 ' FOPTFLAGS='-O3 ' --with-mpi-dir=$opt_mpi_dir $wblaslib --with-fortran=$fcflag $link_libraries $dynamicload $cuda_support --PETSC_ARCH=$petsc_arch");
+   run_command_or_die("./configure --prefix=$install_dir $wdebug $use_int64 COPTFLAGS='-O3 ' FOPTFLAGS='-O3 ' --with-mpi-dir=$opt_mpi_dir $wblaslib --with-fortran=$fcflag $link_libraries $dynamicload $cuda_support --PETSC_ARCH=$petsc_arch $fprecision");
    run_command_or_die("make");
   }
     run_command_or_die("make install PETSC_DIR=$build_dir");

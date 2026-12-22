@@ -265,8 +265,9 @@ void CorrectedDerivative2D::computeControlVolume(vector<RealVector*>& states,
   
   // unit vector joining the two cell centers
   _eRL = (nodeR - nodeL)/_dr;
-  cf_assert(MathChecks::isEqualWithError(_eRL.norm2(),1.0,1e-12));
-  
+  // cf_assert(MathChecks::isEqualWithError(_eRL.norm2(),1.0,1e-12));
+  cf_assert(MathChecks::isEqualWithError(_eRL.norm2(), 1.0, std::max(CFreal(1e-12), CFreal(10)*MathConsts::CFrealEps())));  
+
   RealVector& n = getMethodData().getUnitNormal();
   cf_assert (socket_isOutward.getDataHandle()[geo->getID()] == (CFint)stateL->getLocalID());  
   

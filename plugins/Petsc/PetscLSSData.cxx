@@ -40,6 +40,8 @@ void PetscLSSData::defineConfigOptions(Config::OptionList& options)
   options.addConfigOption< CFreal >("AbsoluteTolerance","Absolute tolerance for control of iterative solver convergence.");
   options.addConfigOption< CFuint >("NbKrylovSpaces","Number of Krylov spaces.");
   options.addConfigOption< CFuint >("ILULevels","Levels of fill for the ILU preconditioner (default = 0).");
+  options.addConfigOption<CFuint>(
+				  "ASMOverlap", "Number of overlapping layers for ASM (default = 1).");
   options.addConfigOption< CFuint >("KSPShowRate", "Rate telling how often KSP convergence is shown");
   options.addConfigOption< string >("ShellPreconditioner","Shell preconditioner.");
   options.addConfigOption< bool >("DifferentPreconditionerMatrix", "Enable/Disable usage of different matrix for preconditioner");
@@ -68,6 +70,9 @@ PetscLSSData::PetscLSSData(SafePtr<std::valarray<bool> > maskArray,
 
   _ilulevels = 0;
   setParameter("ILULevels",&_ilulevels);
+
+  _asmOverlap = 1;
+  setParameter("ASMOverlap", &_asmOverlap);
   
   _kspConvergenceShowRate = 1;
   setParameter("KSPShowRate",& _kspConvergenceShowRate);

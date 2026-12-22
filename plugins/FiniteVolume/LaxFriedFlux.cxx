@@ -95,10 +95,10 @@ void LaxFriedFlux::compute(RealVector& result)
   CFreal aR = 0.0;
   CFreal aL = 0.0;
   for (CFuint i = 0; i < nbEqs; ++i) {
-    aR = max(aR, std::abs(_rightEv[i]));
-    aL = max(aL, std::abs(_leftEv[i]));
+    aR = max<CFreal>(aR, std::abs(_rightEv[i]));
+    aL = max<CFreal>(aL, std::abs(_leftEv[i]));
   }
-  const CFreal a = max(aR,aL);
+  const CFreal a = max<CFreal>(aR,aL);
   
   _statesLR[0] = &polyRec->getCurrLeftState();
   _statesLR[1] = &polyRec->getCurrRightState();
@@ -131,8 +131,8 @@ void LaxFriedFlux::compute(RealVector& result)
     // CFreal maxEV = updateVarSet->getMaxEigenValue(pdata[0], unitNormal);
     
     const CFuint leftID = face.getState(0)->getLocalID();
-    updateCoeff[leftID] += max(_leftEv.max(), 0.0)*faceArea;
-    // updateCoeff[leftID] += max(maxEV, 0.)*faceArea;
+    updateCoeff[leftID] += max<CFreal>(_leftEv.max(), 0.0)*faceArea;
+    // updateCoeff[leftID] += max<CFreal>(maxEV, 0.)*faceArea;
     
     /*if (leftID == 0) {    
       const CFuint stateR = getMethodData().getCurrentFace()->getState(1)->getLocalID();
@@ -144,8 +144,8 @@ void LaxFriedFlux::compute(RealVector& result)
       std::cout.precision(12);std::cout << "dataL   = " << pdata[0] << std::endl;
       // std::cout.precision(12);std::cout << "eigenL  = " << _leftEv << std::endl;
       std::cout.precision(12);std::cout << "normalL = " << unitNormal << std::endl;
-      std::cout.precision(12);std::cout << "lambda = " << max(_leftEv.max(), 0.0) << ", area =" << faceArea << std::endl;
-      std::cout.precision(12);std::cout << "updateCoeff [" <<leftID << "] = " << max(_leftEv.max(), 0.0)*faceArea << std::endl;
+      std::cout.precision(12);std::cout << "lambda = " << max<CFreal>(_leftEv.max(), 0.0) << ", area =" << faceArea << std::endl;
+      std::cout.precision(12);std::cout << "updateCoeff [" <<leftID << "] = " << max<CFreal>(_leftEv.max(), 0.0)*faceArea << std::endl;
       std::cout.precision(12);;std::cout << "UR       = " << rightState << std::endl;
       std::cout.precision(12);;std::cout << "UL       = " << leftState << std::endl;
       std::cout.precision(12);;std::cout << "_sumFlux = " << _sumFlux << std::endl;
@@ -158,7 +158,7 @@ void LaxFriedFlux::compute(RealVector& result)
       _tempUnitNormal = -1.0*unitNormal;
       const CFreal maxEV = updateVarSet->getMaxEigenValue(pdata[1],_tempUnitNormal);
       const CFuint rightID = face.getState(1)->getLocalID();
-      updateCoeff[rightID] += max(maxEV, 0.)*faceArea;
+      updateCoeff[rightID] += max<CFreal>(maxEV, 0.)*faceArea;
       
       ////
       /*if (rightID == 0) {    
@@ -172,7 +172,7 @@ void LaxFriedFlux::compute(RealVector& result)
 	// std::cout.precision(12);std::cout << "eigenL  = " << _rightEv << std::endl;
 	std::cout.precision(12);std::cout << "normalL = " << _tempUnitNormal << std::endl;
 	std::cout.precision(12);std::cout << "lambda = " << maxEV << ", area =" << faceArea << std::endl;
-	std::cout.precision(12);std::cout << "updateCoeff [" <<rightID << "] = " << max(maxEV, 0.)*faceArea << std::endl;
+	std::cout.precision(12);std::cout << "updateCoeff [" <<rightID << "] = " << max<CFreal>(maxEV, 0.)*faceArea << std::endl;
 	std::cout.precision(12);;std::cout << "UR       = " << leftState << std::endl;
 	std::cout.precision(12);;std::cout << "UL       = " << rightState << std::endl;
 	std::cout.precision(12);;std::cout << "_sumFlux = " << _sumFlux << std::endl;

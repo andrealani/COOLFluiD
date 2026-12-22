@@ -334,11 +334,11 @@ RealVector& MHD3DProjectionDiffPrimHW2::getFlux(const RealVector& state,
    CFreal pth = p_temp*P0;
    CFreal mu0 = 1.2566e-6;
    CFreal pmag = Bnorm*Bnorm / 2. / mu0;
-   pmag = max(pmag,1.e-16); 
+   pmag = max<CFreal>(pmag,1.e-16); 
    CFreal plasmaBeta = pth / pmag;
    //CFreal Q_Betafactor= 1.0+std::tanh(1.0/plasmaBeta/100.0); 
    CFreal fac=1.0; //1.0/20.0;
-   CFreal Q_Strenghfactor=1.0; //+max(std::tanh((Bnorm-1.5e-3)/5.e-4),0.0);
+   CFreal Q_Strenghfactor=1.0; //+max<CFreal>(std::tanh((Bnorm-1.5e-3)/5.e-4),0.0);
    //CFreal Q_Betafactor= 1.0+std::tanh(std::tanh((1.0/plasmaBeta/10.0-1.0)*fac));  
    CFreal Q_Betafactor= 1.0+std::tanh(fac/plasmaBeta/100.0); 
    CFreal qFlux_1 = 0.;
