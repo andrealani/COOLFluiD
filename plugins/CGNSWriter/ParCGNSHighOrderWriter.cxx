@@ -463,8 +463,8 @@ void ParCGNSHighOrderWriter::writeToFile(const std::string& fileName)
       RealVector dimState(nbEqs);
       RealVector extraValues; // size will be set in the VarSet
 
-      // Preparing arrays for each variable across all elements
-      std::vector<std::vector<double>> variableDataArrays(nbEqs+ extraVarNames.size()+ dh_varnames.size(), std::vector<double>(NewglobalNbNodes));
+      // One array for each variable, with the size of the output nodes of this rank
+      std::vector<std::vector<double>> variableDataArrays(nbEqs+ extraVarNames.size()+ dh_varnames.size(), std::vector<double>(NewtotNbNodes));
 
       // Loop over elements
       for (CFuint iElem = 0; iElem < nbrElems; ++iElem, ++cellIdx)
